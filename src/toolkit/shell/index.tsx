@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowUpRight, Boxes, Braces, Check, ChevronRight, Command, FileImage, FileText, History, Image, LayoutGrid, Monitor, Moon, Search, ShieldCheck, Star, Sun, Type, Video, Wifi, WifiOff, X } from 'lucide-react';
 import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { Downloads } from '../../components/downloads';
 import { desktop } from '../../platform';
 import Controls from '../pwa/Controls';
 import { categoryNames, findTools, t, toolHref } from './content';
@@ -261,6 +262,7 @@ function Directory({ lang, favorites, toggleFavorite, recents }: { lang: Languag
           <i className="kit-illustration-node kit-illustration-node-three" />
         </div>
       </section>
+      {!desktop && <Downloads lang={lang} compact />}
       <div className="kit-filters" role="group" aria-label={l('Araç kategorileri', 'Tool categories')}>
         <button type="button" aria-pressed={category === 'all'} onClick={() => setCategory('all')}><LayoutGrid size={16} aria-hidden="true" />{l('Tümü', 'All')}</button>
         {categories.map((name) => {

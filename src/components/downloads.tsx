@@ -29,7 +29,7 @@ function readRelease(value: unknown): ReleaseInfo {
 
 type ReleaseState = { status: 'loading' | 'unavailable' } | { status: 'ready'; release: ReleaseInfo };
 
-export function Downloads({ lang = 'tr' }: { lang?: Language } = {}) {
+export function Downloads({ lang = 'tr', compact = false }: { lang?: Language; compact?: boolean } = {}) {
   const l = (tr: string, en: string) => lang === 'tr' ? tr : en;
   const [state, setState] = useState<ReleaseState>({ status: 'loading' });
   const platform = navigator.userAgent;
@@ -60,6 +60,21 @@ export function Downloads({ lang = 'tr' }: { lang?: Language } = {}) {
       install: l('DMG dosyasını açın, Fonksiyonel’i Uygulamalar klasörüne sürükleyin ve oradan başlatın.', 'Open the DMG and drag Fonksiyonel into Applications. Launch it from there.') },
   ] as const;
   const sorted = preferred === 'macos' ? [...platforms].reverse() : platforms;
+
+  if (compact) return (
+    <section className="kit-desktop-downloads" aria-labelledby="kit-desktop-title">
+      <h2 id="kit-desktop-title">{l('Masaüstü uygulamasını indir', 'Download the desktop app')}</h2>
+      <div className="kit-desktop-links">
+        {state.status === 'ready' && sorted.map(({ id, name, extension }) => {
+          const url = state.release[id];
+          return url && <a key={id} className="kit-button" href={url}>
+            <Download size={16} aria-hidden="true" /> {name} ({extension})
+          </a>;
+        })}
+        <a className="kit-button" href="#indir">{l('Kurulum bilgileri', 'Installation details')}</a>
+      </div>
+    </section>
+  );
 
   return (
     <>

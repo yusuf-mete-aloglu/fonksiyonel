@@ -244,3 +244,17 @@
 .kit-pwa-actions .kit-button { margin: 0; }
 
 .kit-source-link { color: var(--kit-accent); text-decoration: underline; text-underline-offset: .15em; }
+
+.kit-desktop-downloads {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--kit-border);
+  border-radius: 12px;
+}
+.kit-desktop-downloads h2 { margin: 0; font-size: 1rem; }
+.kit-desktop-links { display: flex; flex-wrap: wrap; gap: 8px; }
