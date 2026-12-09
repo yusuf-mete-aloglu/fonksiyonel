@@ -9,20 +9,18 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: github-pages
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
+    permissions:
+      contents: read
+      pages: read
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -34,9 +32,12 @@ jobs:
       - id: pages
         uses: actions/configure-pages@v6
       - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:smoke
       - run: npm run build
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          PAGES_SITE_URL: ${{ steps.pages.outputs.base_url }}
       - name: Sürüm bağlantılarını oluştur
         env:
           GH_TOKEN: ${{ github.token }}
@@ -44,5 +45,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - uses: actions/deploy-pages@v5
         id: deployment

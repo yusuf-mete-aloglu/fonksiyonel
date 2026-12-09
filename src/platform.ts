@@ -3,15 +3,20 @@ import type { Format } from './conversion/types';
 
 export const desktop = isTauri();
 
-export async function saveOutput(blob: Blob, name: string, format: Format): Promise<boolean> {
+export async function saveOutput(blob: Blob, name: string, format?: Format): Promise<boolean> {
   if (desktop) {
     const { save } = await import('@tauri-apps/plugin-dialog');
     const { writeFile } = await import('@tauri-apps/plugin-fs');
-    const path = await save({ defaultPath: name, filters: [{ name: format.label, extensions: [...format.extensions] }] });
+    const path = await save({
+      defaultPath: name,
+      filters: format ? [{ name: format.label, extensions: [...format.extensions] }] : undefined,
+    });
     if (path === null) return false;
-    const extension = path.split(/[\\/]/).at(-1)?.split('.').at(-1)?.toLowerCase();
-    if (!extension || !format.extensions.includes(extension)) {
-      throw new Error(`Dosya adına .${format.extensions[0]} uzantısını ekleyin.`);
+    if (format) {
+      const extension = /\.([^./\\]+)$/.exec(path)?.[1].toLowerCase();
+      if (!extension || !format.extensions.includes(extension)) {
+        throw new Error(`Dosya adına .${format.extensions[0]} uzantısını ekleyin.`);
+      }
     }
     await writeFile(path, new Uint8Array(await blob.arrayBuffer()));
     return true;

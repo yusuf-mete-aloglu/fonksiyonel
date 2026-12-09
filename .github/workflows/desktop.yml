@@ -29,11 +29,11 @@ jobs:
           - os: windows-2022
             bundle: nsis
             target: x86_64-pc-windows-msvc
-            asset: Yerel-Donusturucu-Windows-x64.exe
+            asset: Fonksiyonel-Windows-x64.exe
           - os: ${{ inputs.macos_runner || 'macos-15-intel' }}
             bundle: dmg
             target: universal-apple-darwin
-            asset: Yerel-Donusturucu-macOS-universal.dmg
+            asset: Fonksiyonel-macOS-universal.dmg
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -85,7 +85,8 @@ jobs:
           test -d "$app"
           binary="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
           lipo "$app/Contents/MacOS/$binary" -archs
-          lipo "$app/Contents/MacOS/$binary" -verify_arch arm64 x86_64
+          lipo "$app/Contents/MacOS/$binary" -verify_arch arm64
+          lipo "$app/Contents/MacOS/$binary" -verify_arch x86_64
           codesign --verify --deep --strict "$app"
 
   publish:
@@ -104,5 +105,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release create "$RELEASE_TAG" --verify-tag --generate-notes \
-            release/Yerel-Donusturucu-Windows-x64.exe \
-            release/Yerel-Donusturucu-macOS-universal.dmg
+            release/Fonksiyonel-Windows-x64.exe \
+            release/Fonksiyonel-macOS-universal.dmg

@@ -1,10 +1,10 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Yerel Dönüştürücü",
-  "version": "0.3.0",
+  "productName": "Fonksiyonel",
+  "version": "0.4.0",
   "identifier": "app.yereldonusturucu.converter",
   "build": {
-    "beforeDevCommand": "npm run dev",
+    "beforeDevCommand": "npm run dev -- --mode desktop",
     "devUrl": "http://127.0.0.1:1420",
     "beforeBuildCommand": "npm run build:desktop",
     "frontendDist": "../dist"
@@ -12,7 +12,7 @@
   "app": {
     "windows": [{
       "label": "main",
-      "title": "Yerel Dönüştürücü",
+      "title": "Fonksiyonel",
       "width": 1050,
       "height": 810,
       "minWidth": 380,
@@ -21,7 +21,7 @@
     }],
     "security": {
       "capabilities": ["main"],
-      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' blob: data:; style-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'"
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'"
     }
   },
   "bundle": {
@@ -30,7 +30,7 @@
     "icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"],
     "resources": {
       "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md",
-      "../public/licenses/": "licenses/",
+      "../dist/licenses/": "licenses/",
       "notices/": "licenses/rust/"
     },
     "macOS": { "minimumSystemVersion": "13.3", "signingIdentity": "-" },

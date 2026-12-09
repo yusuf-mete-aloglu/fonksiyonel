@@ -1,19 +1,49 @@
-# Yerel Dönüştürücü
+# Fonksiyonel
 
-PNG, JPEG, WebP ve HEIC görsellerini cihazda dönüştüren Türkçe bir uygulama. React ve TypeScript arayüzü, Vite ile statik web sitesi olarak derlenir. Tauri aynı arayüzü ve dönüştürme motorunu Windows ve macOS’ta çalıştırır.
+Görsel, PDF, metin, kod, ses ve video işlemleri için cihazda çalışan bir web araç seti. React ve TypeScript arayüzü Vite ile statik olarak derlenir. Web kataloğu Türkçe ve İngilizce kullanılabilir. Tauri ile paketlenen Windows ve macOS uygulamasında aynı 62 araç bulunur.
+
+## Araçlar
+
+| Kategori | Araçlar |
+| --- | --- |
+| Görsel | Format dönüştürme, arka plan kaldırma, sıkıştırma, boyutlandırma, kırpma, döndürme, aynalama, EXIF ve metadata gösterme, metadata temizleme, SVG ve raster dönüştürme, favicon, renk paleti, toplu görsel işleme. Uygun çıktılarda önce/sonra önizlemesi, boyut farkı, çıktı kalitesi ve çözünürlük ayarı bulunur. |
+| PDF | Birleştirme, bölme, sıkıştırma, sayfa döndürme, silme ve yeniden sıralama, PDF’yi görsellere dönüştürme, görsellerden PDF, metin çıkarma ve sayfa önizleme. |
+| Metin | Kelime ve karakter sayacı, metin karşılaştırma, büyük/küçük harf, yinelenen satırları kaldırma, sıralama, boşluk temizleme, Markdown önizleme ve Lorem Ipsum. |
+| Geliştirici | JSON formatlama ve doğrulama, JSON/YAML, Base64, URL kodlama, HTML/CSS/JavaScript küçültme, Regex, UUID, Unix zaman damgası, SHA-256/SHA-512, HEX/RGB/HSL, CSS gradient, CSS box-shadow ve JWT görüntüleme. |
+| Genel | QR oluşturma ve görselden okuma, barkod, güvenli şifre, ZIP oluşturma ve açma, birim dönüştürme ve dosya checksum. |
+| Ses ve video | Ses dönüştürme ve kırpma, video dönüştürme, kırpma ve sıkıştırma, videodan ses, GIF ve PNG kare çıkarma. |
+
+Katalogda anahtar sözcüklerle arama yapılabilir. Cmd+K veya Ctrl+K komut paletini açar. Favoriler, son açılan araçlar, dil ve tema aynı tarayıcıda hatırlanır.
 
 ## Yerelde çalıştırma
 
-Node.js 24 LTS ve npm gerekir.
+Node.js 24 LTS ve npm gerekir. Yerel web geliştirme Windows, macOS ve Linux’ta aynı komutları kullanır.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Tarayıcıda `http://127.0.0.1:1420` adresini açın. `npm run check` TypeScript denetimini çalıştırır. `npm run build` üretim dosyalarını `dist/` dizinine yazar. `npm run preview` bu çıktıyı yerel olarak sunar.
+Vite’ın terminalde gösterdiği yerel adresi açın. `npm run check` TypeScript denetimini çalıştırır. `npm run build` üretim dosyalarını `dist/` dizinine yazar. `npm run preview` bu çıktıyı yerel olarak sunar.
 
-## Desteklenen dönüşümler
+```sh
+npx playwright install
+npm test
+```
+
+`npm run test:smoke` Chromium testlerini çalıştırır. Playwright, `dist/test-site/` altında depo alt dizinini taklit eden ayrı bir üretim çıktısı kurar. Linux’ta tarayıcı sistem bağımlılıkları için `npx playwright install --with-deps chromium` kullanılabilir.
+
+## Mimari
+
+- `src/toolkit/shell/` katalog, merkezi araç kaydı, hash yönlendirmesi, tercihler ve iki dilli ortak arayüz.
+- `src/toolkit/media/` görsel, PDF ve FFmpeg araçları, ortak dosya paneli, sınırlar ve iptal işlemleri. Görseller Canvas ile işlenir. PDF-lib belge yapısını düzenler, PDF.js sayfaları ve metin katmanını okur. FFmpeg.wasm bir Web Worker ve tek iş parçacıklı WebAssembly çekirdeği kullanır.
+- `src/toolkit/util/` metin, geliştirici ve genel araçlar. Araca göre ayrılan bileşenler ve yardımcı kütüphaneler gerektiğinde yüklenir.
+- `src/conversion/` Yerel Dönüştürücü’nün PNG, JPEG, WebP ve HEIC motoru ile yerel U²-NetP arka plan modeli. HEIC için libheif WebAssembly, arka plan modeli için ONNX Runtime Web kullanılır.
+- `src/toolkit/pwa/` kurulum, çevrim dışı önbellek, güncelleme ve depolama denetimleri. `scripts/web-output.ts` üretim yollarını, site haritasını, manifesti ve önbellek listesini derleme çıktısına yazar.
+
+Yeni bir aracı ilgili `entries.ts` kaydına benzersiz, küçük harfli bir URL kimliğiyle ekleyin. Başlıkları ve açıklamaları iki dilde tanımlayın. Aracın rotasını ilgili grubun `index.tsx` dağıtıcısına ve işlem bileşenine bağlayın. Ortak dosya paneli, giriş sınırları ve çıktı yönetimi için mevcut işlemleri örnek alın. Katalog ve statik araç sayfaları aynı kayıttan üretilir.
+
+## Yerel Dönüştürücü biçimleri
 
 | Kaynak | Hedefler |
 | --- | --- |
@@ -30,13 +60,53 @@ Dosya başına 32 MiB, 24 megapiksel ve kenar başına 8.192 piksel sınırı va
 
 Dosya içeriği, adları ve dönüşüm geçmişi cihazda kalır. Tarayıcı kaydı indirme olarak başlatır. Masaüstü sürümünde sistemin kaydetme penceresi açılır. Dosya listesi ve çıktılar uygulama oturumu boyunca bellekte tutulur. İndirme sayfası yalnızca siteye ait statik sürüm bilgisini okur ve kurulum dosyaları GitHub Releases üzerinden indirilir.
 
+## Çevrim dışı kullanım ve PWA
+
+PWA için HTTPS veya yerel güvenli adres gerekir. Geliştirme sunucusu Service Worker kaydetmez. Yerel PWA denemesinde `npm run build` ve `npm run preview` kullanın. Desteklenen tarayıcılarda **Uygulamayı kur** seçeneği veya tarayıcı menüsündeki kurulum/ana ekrana ekleme seçeneği kullanılabilir.
+
+İlk çevrim içi açılış uygulama kabuğunu önbelleğe alır. Kategori, arama, favori ve geçmiş bundan sonra çevrim dışı açılabilir. **Bütün araçların işlem motoru yerel çalışır.** Belirli bir aracı çevrim dışı kullanmadan önce çevrim içi açıp temsilî bir işlem yapın. Bu işlem hangi kaynakların yükleneceğini belirler. Örneğin ilk HEIC, RemoveBG, PDF görselleştirme veya FFmpeg işlemi ek çalışma zamanı dosyalarını indirir. PDF.js farklı CMap, standart yazı tipi veya görüntü kodeği kullanan belgelerde ek kaynaklara ihtiyaç duyabilir. Masaüstü sürüm bilgisi ve GitHub Releases kurulum dosyaları internet bağlantısı gerektirir.
+
+**Gizlilik ve depolama** sayfası uygulamanın önbellek boyutunu gösterir ve önbelleği temizleyebilir. Tarayıcı depolama sınırı veya temizliği çevrim dışı kaynakları kaldırabilir. Uygulamayı yeniden çevrim içi açmak kabuğu hazırlar. Yeni sürüm hazır olduğunda uygulama güncelleme düğmesi gösterir. Güncelleme sayfayı yeniler. Sürüm değişince önceki önbellek kaldırılır, isteğe bağlı kaynaklar yeniden gerektiğinde alınır.
+
+## Gizlilik ve dosya sınırları
+
+İşlem girdileri ve sonuçları çalışma belleğinde kalır. Dosya içeriği, adları, metin veya JWT sunucuya gönderilmez ya da kalıcı depolamaya yazılmaz. Tarayıcı, arayüz tercihlerini ve araç kimliklerini yerel depoda tutar. Service Worker yalnızca derleme sırasında listelenen aynı kökenli uygulama kaynaklarını önbelleğe alır. Hesap, analiz, reklam veya harici işlem API’si kullanımı yoktur. Masaüstü kurulum bağlantıları GitHub Releases üzerinden açılır.
+
+SVG ve Markdown önizlemelerinde içerik temizlenir. ZIP, çözülmüş içerik boyutu ve dosya sayısı sınırlarına tabidir. Düzenli ifade işlemleri süre sınırı olan bir Worker’da çalışır. Şifre üreteci Web Crypto kullanır. JWT aracı başlık ve yük alanlarını çözümler. İmza doğrulaması yapmaz.
+
+Yeni görsel ve PDF araçları dosya ve toplam çıktı boyutuna, görseller piksel sayısına, PDF araçları işleme göre sayfa sayısına sınır uygular. Şifreli PDF desteklenmez. PDF metin çıkarma mevcut metin katmanıyla çalışır, OCR içermez. Raster PDF sıkıştırma seçilebilir metin ve bağlantıları kaybettirebilir. Yapısal sıkıştırma görsel kaliteyi korur ve dosya boyutundaki azalma belgeye bağlıdır. Rasterden SVG'ye dönüşüm raster veriyi SVG içine gömer. Vektör izleme yapılmaz.
+
+Ses çıktıları MP3, PCM WAV, Ogg/Vorbis ve FLAC. Video çıktıları MP4 (H.264 ve AAC) ve WebM (VP8 ve Vorbis). Çözülebilen girdiler FFmpeg derlemesine bağlıdır. Medya araçları dosya başına 64 MiB girdi ve 75 MiB çıktı sınırı uygular. Video işlemleri 600 saniye, yalnız ses işlemleri 1.800 saniye ve animasyonlu GIF çıktısı 20 saniye ile sınırlıdır. Büyük ve yüksek çözünürlüklü girdiler için işlem süresi ve bellek tüketimi artabilir. Uygulama modern Chromium tabanlı tarayıcılar, Firefox ve Safari/WebKit için derlenir. Tarayıcı motoruna, cihaz belleğine, yerel Canvas kodlayıcılarına ve PWA platform desteğine göre işlev sınırları değişebilir.
+
+## Masaüstü indirmeleri ve sürüm durumu
+
+Web sitesindeki **Masaüstü uygulaması** sayfası yayımlanmış Fonksiyonel kurulumlarını ve sürüm numarasını GitHub Release varlıklarından oluşturulan `release.json` dosyasından gösterir. Windows ve macOS bağlantıları ayrı ayrı doğrulanır; bir platformun dosyası yoksa indirme bağlantısı gösterilmez. Henüz Fonksiyonel kurulum içeren bir Release yoksa sayfa yayın durumunu açıkça belirtir.
+
+`v0.3.0` ve önceki Yerel Dönüştürücü paketleri eski uygulamadır. İsimleri ve varlıkları yeni kurulum adlarıyla eşleşmediği için indirme sayfasında görünmez. Yeni masaüstü paketleri `Fonksiyonel-Windows-x64.exe` ve `Fonksiyonel-macOS-universal.dmg` adlarıyla yayımlanır. İndirme sayfası her sistem için uygun dosya bulunduğunda **EXE** veya **DMG** bağlantısını ve yayınlanan sürüm numarasını gösterir.
+
+## Desktop downloads and release status
+
+The website’s **Desktop app** page reads `release.json`, generated from published Fonksiyonel GitHub Release assets. Windows and macOS assets are checked independently; a platform gets no download link until its installer is published. If no Fonksiyonel installer release exists, the page says so.
+
+`v0.3.0` and earlier Yerel Dönüştürücü packages are older apps. Their names do not match the current installer names, so the download page will not present them as Fonksiyonel. New desktop packages use `Fonksiyonel-Windows-x64.exe` and `Fonksiyonel-macOS-universal.dmg`. When available, the page shows the published version and the matching **EXE** or **DMG** link for each system.
+
 ## GitHub Pages
 
-1. Projeyi hedef GitHub deposunun `main` dalına gönderin.
-2. Depoda **Settings → Pages → Build and deployment → Source** altında **GitHub Actions** seçin.
-3. **Actions → Web sitesi → Run workflow** ile ilk yayını başlatın. `main` dalına sonraki gönderimler de yayını tetikler.
+1. Yetkili yayın için hedef deponun `main` dalını ve **Settings → Pages → Build and deployment → Source → GitHub Actions** ayarını kullanın.
+2. **Actions → Web sitesi → Run workflow** ile yayın başlatılabilir. `main` güncellemeleri ve başarılı **Masaüstü sürümü** çalıştırmaları da iş akışını tetikler.
 
-İş akışı Pages’in verdiği base path’i kullanır. Bu sayede hem `/<depo>/` altında hem kök adreste çalışır. İndirme sayfası site adresinin sonuna `#indir` eklenerek doğrudan açılabilir. Depoda iki kurulum dosyasını da içeren bir Release oluşunca iş akışı bağlantıları `release.json` içine yazar. İlk Release yayımlanana kadar sayfa kurulum dosyalarının erişilebilir olmadığını gösterir. [Vite Pages kılavuzu](https://vite.dev/guide/static-deploy#github-pages)
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) Chromium testlerini ve TypeScript/üretim derlemesini geçmeden Pages çıktısını yüklemez. Dağıtım yetkileri yalnızca yayın işine verilir. Pages’in ürettiği depo yolu ve site adresi, aşağıdaki değişkenlerle derlemeye aktarılır. Kök, depo alt dizini ve özel alan adı aynı derleme yolunu kullanır. Yerel değerler [`.env.example`](.env.example) örneğine göre ayarlanabilir.
+
+| Değişken | Kullanım |
+| --- | --- |
+| `PAGES_BASE_PATH` | Varsayılan `/`. Örnek depo yolu `/yerel-donusturucu/`. JS, Worker, WASM, model ve PWA kapsamı bu tabanı kullanır. |
+| `PAGES_SITE_URL` | Tam site adresi. Canonical, Open Graph ve sitemap için kullanılır. Yerelde isteğe bağlıdır. |
+| `FONK_TEST_PORT` | Uçtan uca test sunucusu portu. Varsayılan 4178. |
+| `GH_TOKEN` | CI’nın masaüstü sürüm bilgisini okuması için kullanılan iş akışı kimlik bilgisi. Web bundle’ına aktarılmaz. |
+
+SEO için her aracın `tools/<kimlik>/` altında başlığı, açıklaması ve JavaScript olmadan okunabilen bir giriş sayfası bulunur. Katalogdaki araç dolaşımı hızlı ve çevrim dışı gezinme için `#/tool/<kimlik>` kullanır. Arama motorları URL parçalarını ayrı sayfalar olarak ele almayabileceği için üretimde sitemap, canonical bağlantılar ve statik ana sayfa linkleri `tools/<kimlik>/` yollarını kullanır. `#donustur` ve `#indir` adresleri de çalışır.
+
+Fonksiyonel masaüstü Release yayımlanana kadar indirme sayfası kurulum dosyası bulunmadığını gösterir. Uygulama modeli ve tek iş parçacıklı FFmpeg aynı siteden sunulur. Çapraz kaynak izolasyonu veya özel yanıt başlığı gerekmez. [Vite Pages kılavuzu](https://vite.dev/guide/static-deploy#github-pages)
 
 ## Masaüstünde geliştirme ve paketleme
 
