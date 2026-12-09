@@ -34,7 +34,7 @@ export function webOutput(base: string, siteUrl: string | undefined): Plugin {
       await copyWebLicenses(outDir);
       const source = await readFile(join(outDir, 'index.html'), 'utf8');
       const list = tools.map((tool) => `<li><a href="${base}tools/${tool.id}/">${escape(tool.name[0])}</a></li>`).join('');
-      const home = source.replace('<div id="root"></div>', `<div id="root"><main class="static-catalog"><h1>Fonksiyonel</h1><p>Görsel, PDF, metin, kod ve medya dosyaları için cihazda çalışan araçlar.</p><ul>${list}</ul></main></div>`);
+      const home = source.replace('<div id="root"></div>', `<div id="root"></div><noscript><main class="static-catalog"><h1>Fonksiyonel</h1><p>Görsel, PDF, metin, kod ve medya dosyaları için cihazda çalışan araçlar.</p><ul>${list}</ul></main></noscript>`);
       await writeFile(join(outDir, 'index.html'), home);
       await Promise.all(tools.map(async (tool) => {
         const folder = join(outDir, 'tools', tool.id);
@@ -45,7 +45,7 @@ export function webOutput(base: string, siteUrl: string | undefined): Plugin {
           .replace(/(name="description" content=")[^"]+/, `$1${description}`)
           .replace(/(property="og:title" content=")[^"]+/, `$1${title}`)
           .replace(/(property="og:description" content=")[^"]+/, `$1${description}`)
-          .replace('<div id="root"></div>', `<div id="root"><main class="static-catalog"><p><a href="${base}">Tüm araçlar</a></p><h1>${escape(tool.name[0])}</h1><p>${description}</p></main></div>`);
+          .replace('<div id="root"></div>', `<div id="root"></div><noscript><main class="static-catalog"><p><a href="${base}">Tüm araçlar</a></p><h1>${escape(tool.name[0])}</h1><p>${description}</p></main></noscript>`);
         if (site && address) html = html.replaceAll(`"${site.href}"`, `"${address}"`);
         await mkdir(folder, { recursive: true });
         await writeFile(join(folder, 'index.html'), html);

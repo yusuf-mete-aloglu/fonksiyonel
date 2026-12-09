@@ -129,3 +129,10 @@ test('validate the PWA manifest and activate a waiting update', async ({ baseURL
     await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
   }
 });
+
+test('keeps the static catalog hidden while the home app is loading', async ({ page }) => {
+  await page.route('**/assets/*.js', (route) => route.abort());
+  await page.goto('./');
+  await expect(page.locator('#root')).toBeEmpty();
+  await expect(page.locator('.static-catalog')).toHaveCount(0);
+});

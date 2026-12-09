@@ -262,7 +262,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .kit-intro,
   .kit-desktop-downloads {
-    animation: kit-enter 580ms cubic-bezier(.22, 1, .36, 1) both;
+    animation: kit-enter 780ms cubic-bezier(.22, 1, .36, 1) both;
   }
 
   .kit-desktop-downloads { animation-delay: 90ms; }
