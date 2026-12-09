@@ -258,3 +258,17 @@
 }
 .kit-desktop-downloads h2 { margin: 0; font-size: 1rem; }
 .kit-desktop-links { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .kit-intro,
+  .kit-desktop-downloads {
+    animation: kit-enter 320ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+
+  .kit-desktop-downloads { animation-delay: 45ms; }
+
+  @keyframes kit-enter {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
