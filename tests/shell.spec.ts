@@ -50,6 +50,9 @@ test('opens the shell and a previously loaded tool offline and clears its static
   await page.goto('./');
   await expect(page.getByRole('searchbox')).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  const toolPage = await page.goto('tools/json-format/');
+  expect(await toolPage?.text()).toContain('<title>JSON formatlama ve doğrulama · Fonksiyonel</title>');
+  await page.goto('./');
   await page.evaluate(() => { window.location.hash = '#/tool/json-format'; });
   await expect(page.getByRole('heading', { name: 'JSON formatlama ve doğrulama', level: 1 })).toBeVisible();
   await expect(page.locator('.kit-workspace textarea').first()).toBeVisible();

@@ -52,14 +52,21 @@ async function cacheAsset(request) {
 
 async function serveNavigation(request) {
   const cache = await caches.open(cacheName).catch(() => undefined);
-  const stored = await cache?.match(home).catch(() => undefined);
-  if (stored) return stored;
-  const response = await fetch(request);
-  if (cache && storable(response)) {
-    try { await cache.addAll(shell); }
-    catch { /* The next online navigation can retry warming the shell. */ }
+  try {
+    const response = await fetch(request, { cache: 'no-cache' });
+    if (response.ok) {
+      if (cache && !(await cache.match(home))) {
+        try { await cache.addAll(shell); }
+        catch { /* An incomplete cache can be warmed on the next visit. */ }
+      }
+      return response;
+    }
+    return (await cache?.match(home)) ?? response;
+  } catch (error) {
+    const stored = await cache?.match(home);
+    if (stored) return stored;
+    throw error;
   }
-  return response;
 }
 
 self.addEventListener('fetch', (event) => {

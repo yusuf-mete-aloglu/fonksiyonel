@@ -154,3 +154,11 @@ h1, h2, h3, p { margin: 0; }
   .settings label:has(input) { grid-column: 1 / -1; }
   .platform-grid { grid-template-columns: 1fr; }
 }
+
+.static-catalog {
+  width: min(100% - 32px, 720px);
+  margin: 40px auto;
+}
+.static-catalog h1 { margin-bottom: 10px; }
+.static-catalog ul { margin-top: 20px; columns: 240px; }
+.static-catalog li { margin-bottom: 6px; }
