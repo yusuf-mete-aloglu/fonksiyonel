@@ -6,10 +6,8 @@ const api = process.env.GITHUB_API_URL ?? 'https://api.github.com';
 const headers = { Accept: 'application/vnd.github+json' };
 if (process.env.GH_TOKEN) headers.Authorization = `Bearer ${process.env.GH_TOKEN}`;
 
-// Only releases containing the Fonksiyonel installers are advertised here.
-// Older Yerel Dönüştürücü releases are not the full toolkit.
-const windows = 'Fonksiyonel-Windows-x64.exe';
-const macos = 'Fonksiyonel-macOS-universal.dmg';
+const windows = 'Functional-Windows-x64.exe';
+const macos = 'Functional-macOS-universal.dmg';
 const response = await fetch(`${api}/repos/${repository}/releases/latest`, { headers });
 let manifest = null;
 if (response.ok) {
@@ -20,8 +18,9 @@ if (response.ok) {
     return release.assets.find((asset) => asset.name === name && asset.state === 'uploaded'
       && asset.browser_download_url.toLowerCase() === expected.toLowerCase())?.browser_download_url;
   }
-  const windowsUrl = getAsset(windows) ?? null;
-  const macosUrl = getAsset(macos) ?? null;
+  // Keep existing desktop releases available during the rename.
+  const windowsUrl = getAsset(windows) ?? getAsset('Fonksiyonel-Windows-x64.exe') ?? null;
+  const macosUrl = getAsset(macos) ?? getAsset('Fonksiyonel-macOS-universal.dmg') ?? null;
   if (version && (windowsUrl || macosUrl)) manifest = { version, windows: windowsUrl, macos: macosUrl };
 } else if (response.status !== 404) {
   throw new Error(`GitHub Releases returned HTTP ${response.status}`);

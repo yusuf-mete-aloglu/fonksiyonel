@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight, Boxes, Braces, Check, ChevronRight, Command, FileImage, FileText, History, Image, LayoutGrid, Monitor, Moon, Search, ShieldCheck, Star, Sun, Type, Video, Wifi, WifiOff, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Boxes, Braces, Check, ChevronRight, FileImage, FileText, History, Image, LayoutGrid, Monitor, Moon, Search, ShieldCheck, Star, Sun, Type, Video, Wifi, WifiOff, X } from 'lucide-react';
 import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Downloads } from '../../components/downloads';
@@ -19,8 +19,16 @@ const icons = { image: Image, pdf: FileText, text: Type, dev: Braces, utility: B
 const themeIcons = { system: Monitor, light: Sun, dark: Moon };
 const themeNames = { system: ['Sistem', 'System'], light: ['Açık', 'Light'], dark: ['Koyu', 'Dark'] } as const;
 type Theme = keyof typeof themeIcons;
-const mainTitle = 'Fonksiyonel';
+const mainTitle = 'Functional';
 const mainDescription = ['Görsel, PDF, metin, kod ve medya dosyaları için cihazda çalışan araçlar.', 'On-device tools for images, PDFs, text, code, and media.'] as const;
+function BrandGlyph({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="4 4 24 24" aria-hidden="true" fill="currentColor">
+      <path d="M11 7h15l-3 5H8zm-3 7h14l-3 5H8zm0 7h5v3l-5 3z" />
+    </svg>
+  );
+}
+
 const keyPrefix = 'fonksiyonel:';
 
 function readPreference(key: string): unknown {
@@ -155,7 +163,7 @@ export function Toolkit() {
       <header className="kit-header">
         <div className="kit-width kit-header-inner">
           <a href="#/" className="kit-brand" aria-label={`${mainTitle} · ${l('Ana sayfa', 'Home')}`}>
-            <span className="kit-brand-mark"><Command size={21} strokeWidth={2.15} aria-hidden="true" /></span>{mainTitle}<span className="kit-brand-dot" aria-hidden="true">.</span>
+            <span className="kit-brand-mark"><BrandGlyph size={24} /></span>{mainTitle}<span className="kit-brand-dot" aria-hidden="true">.</span>
           </a>
           <nav className="kit-header-actions" aria-label={l('Uygulama ayarları', 'App settings')}>
             <button type="button" className="kit-command-trigger" onClick={() => setPalette(true)} aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog" aria-label={l('Komut paletini aç', 'Open command palette')}>
@@ -191,7 +199,7 @@ export function Toolkit() {
             {route === 'privacy' ? (
               <section className="kit-prose">
                 <h1>{l('Gizlilik ve depolama', 'Privacy and storage')}</h1>
-                <p>{l('Araçlar girdiğiniz metni ve seçtiğiniz dosyaları cihazınızda işler. Fonksiyonel dosyalarınızı veya işlem sonuçlarınızı bir sunucuya göndermez ve kalıcı olarak saklamaz. Hesap, analiz veya reklam takibi kullanılmaz.', 'Tools process the text you enter and files you select on your device. Fonksiyonel does not send files or results to a server or store them persistently. The app uses no accounts, analytics, or ad tracking.')}</p>
+                <p>{l('Araçlar girdiğiniz metni ve seçtiğiniz dosyaları cihazınızda işler. Functional dosyalarınızı veya işlem sonuçlarınızı bir sunucuya göndermez ve kalıcı olarak saklamaz. Hesap, analiz veya reklam takibi kullanılmaz.', 'Tools process the text you enter and files you select on your device. Functional does not send files or results to a server or store them persistently. The app uses no accounts, analytics, or ad tracking.')}</p>
                 <p>{desktop
                   ? l('Uygulama dilinizi, temanızı, favorilerinizi ve son açtığınız araçların adlarını cihazınızda saklar. İşlem kütüphaneleri ve arka plan kaldırma modeli uygulamayla birlikte gelir.', 'The app stores your language, theme, favorites, and recently opened tool names on your device. Processing libraries and the background removal model come with the app.')
                   : l('Tarayıcı dilinizi, temanızı, favorilerinizi ve son açtığınız araçların adlarını saklar. Çevrim dışı kullanım için uygulama kaynakları, işlem kütüphaneleri ve arka plan kaldırma modeli önbelleğe alınabilir. Uygulama kaynakları ile masaüstü indirme bağlantıları barındırma hizmetinden alınır.', 'Your browser stores your language, theme, favorites, and recently opened tool names. The app can cache resources, processing libraries, and the background removal model for offline use. App resources and desktop download links come from the hosting service.')}</p>
@@ -254,7 +262,7 @@ function Directory({ lang, favorites, toggleFavorite, recents }: { lang: Languag
         <div className="kit-illustration" aria-hidden="true">
           <div className="kit-orbit" />
           <div className="kit-orbit kit-orbit-inner" />
-          <div className="kit-illustration-center"><Command size={59} strokeWidth={1.4} /></div>
+          <div className="kit-illustration-center"><BrandGlyph size={59} /></div>
           <div className="kit-illustration-icon kit-illustration-image"><FileImage size={27} strokeWidth={1.5} /></div>
           <div className="kit-illustration-icon kit-illustration-code"><Braces size={27} strokeWidth={1.5} /></div>
           <div className="kit-illustration-icon kit-illustration-pdf"><FileText size={26} strokeWidth={1.5} /></div>

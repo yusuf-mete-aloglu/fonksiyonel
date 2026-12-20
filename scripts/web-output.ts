@@ -13,7 +13,7 @@ export function webOutput(base: string, siteUrl: string | undefined): Plugin {
   const site = siteUrl ? new URL(siteUrl.endsWith('/') ? siteUrl : `${siteUrl}/`) : undefined;
   if (site && !['https:', 'http:'].includes(site.protocol)) throw new Error('PAGES_SITE_URL must be an HTTP(S) URL.');
   return {
-    name: 'fonksiyonel-web-output',
+    name: 'functional-web-output',
     apply: 'build',
     transformIndexHtml: {
       order: 'post',
@@ -34,12 +34,12 @@ export function webOutput(base: string, siteUrl: string | undefined): Plugin {
       await copyWebLicenses(outDir);
       const source = await readFile(join(outDir, 'index.html'), 'utf8');
       const list = tools.map((tool) => `<li><a href="${base}tools/${tool.id}/">${escape(tool.name[0])}</a></li>`).join('');
-      const home = source.replace('<div id="root"></div>', `<div id="root"></div><noscript><main class="static-catalog"><h1>Fonksiyonel</h1><p>Görsel, PDF, metin, kod ve medya dosyaları için cihazda çalışan araçlar.</p><ul>${list}</ul></main></noscript>`);
+      const home = source.replace('<div id="root"></div>', `<div id="root"></div><noscript><main class="static-catalog"><h1>Functional</h1><p>Görsel, PDF, metin, kod ve medya dosyaları için cihazda çalışan araçlar.</p><ul>${list}</ul></main></noscript>`);
       await writeFile(join(outDir, 'index.html'), home);
       await Promise.all(tools.map(async (tool) => {
         const folder = join(outDir, 'tools', tool.id);
         const address = site ? new URL(`tools/${tool.id}/`, site).href : undefined;
-        const title = escape(`${tool.name[0]} · Fonksiyonel`);
+        const title = escape(`${tool.name[0]} · Functional`);
         const description = escape(tool.description[0]);
         let html = source.replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
           .replace(/(name="description" content=")[^"]+/, `$1${description}`)
@@ -51,7 +51,7 @@ export function webOutput(base: string, siteUrl: string | undefined): Plugin {
         await writeFile(join(folder, 'index.html'), html);
       }));
       const manifest = {
-        id: './', scope: './', start_url: './', name: 'Fonksiyonel', short_name: 'Fonksiyonel',
+        id: './', scope: './', start_url: './', name: 'Functional', short_name: 'Functional',
         description: 'Görsel, PDF, metin, kod ve medya dosyaları için cihazda çalışan araçlar.',
         lang: 'tr', display: 'standalone', background_color: '#10141d', theme_color: '#10141d',
         icons: [

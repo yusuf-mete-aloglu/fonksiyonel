@@ -1,4 +1,8 @@
-# Fonksiyonel
+<p align="center">
+  <img src="src/favicon.svg" width="72" height="72" alt="Functional logo">
+</p>
+
+# Functional
 
 Görsel, PDF, metin, kod, ses ve video işlemleri için cihazda çalışan bir web araç seti. React ve TypeScript arayüzü Vite ile statik olarak derlenir. Web kataloğu Türkçe ve İngilizce kullanılabilir. Tauri ile paketlenen Windows ve macOS uygulamasında aynı 62 araç bulunur.
 
@@ -80,15 +84,15 @@ Ses çıktıları MP3, PCM WAV, Ogg/Vorbis ve FLAC. Video çıktıları MP4 (H.2
 
 ## Masaüstü indirmeleri ve sürüm durumu
 
-Web sitesindeki **Masaüstü uygulaması** sayfası yayımlanmış Fonksiyonel kurulumlarını ve sürüm numarasını GitHub Release varlıklarından oluşturulan `release.json` dosyasından gösterir. Windows ve macOS bağlantıları ayrı ayrı doğrulanır; bir platformun dosyası yoksa indirme bağlantısı gösterilmez. Henüz Fonksiyonel kurulum içeren bir Release yoksa sayfa yayın durumunu açıkça belirtir.
+Web sitesindeki **Masaüstü uygulaması** sayfası yayımlanmış Functional kurulumlarını ve sürüm numarasını GitHub Release varlıklarından oluşturulan `release.json` dosyasından gösterir. Windows ve macOS bağlantıları ayrı ayrı doğrulanır; bir platformun dosyası yoksa indirme bağlantısı gösterilmez. Yeni paketler yayımlanana kadar önceki Fonksiyonel paketleri kullanılabilir. Uygun kurulum yoksa sayfa yayın durumunu açıkça belirtir.
 
-`v0.3.0` ve önceki Yerel Dönüştürücü paketleri eski uygulamadır. İsimleri ve varlıkları yeni kurulum adlarıyla eşleşmediği için indirme sayfasında görünmez. Yeni masaüstü paketleri `Fonksiyonel-Windows-x64.exe` ve `Fonksiyonel-macOS-universal.dmg` adlarıyla yayımlanır. İndirme sayfası her sistem için uygun dosya bulunduğunda **EXE** veya **DMG** bağlantısını ve yayınlanan sürüm numarasını gösterir.
+`v0.3.0` ve önceki Yerel Dönüştürücü paketleri eski uygulamadır. İsimleri ve varlıkları yeni kurulum adlarıyla eşleşmediği için indirme sayfasında görünmez. Yeni masaüstü paketleri `Functional-Windows-x64.exe` ve `Functional-macOS-universal.dmg` adlarıyla yayımlanır. Önceki Fonksiyonel sürümünün kurulumları da kullanılabilir. İndirme sayfası her sistem için uygun dosya bulunduğunda **EXE** veya **DMG** bağlantısını ve yayınlanan sürüm numarasını gösterir.
 
 ## Desktop downloads and release status
 
-The website’s **Desktop app** page reads `release.json`, generated from published Fonksiyonel GitHub Release assets. Windows and macOS assets are checked independently; a platform gets no download link until its installer is published. If no Fonksiyonel installer release exists, the page says so.
+The website’s **Desktop app** page reads `release.json`, generated from published Functional GitHub Release assets. Windows and macOS assets are checked independently; a platform gets no download link until its installer is published. Previous Fonksiyonel installers remain available during the transition. The page reports when no matching installer exists.
 
-`v0.3.0` and earlier Yerel Dönüştürücü packages are older apps. Their names do not match the current installer names, so the download page will not present them as Fonksiyonel. New desktop packages use `Fonksiyonel-Windows-x64.exe` and `Fonksiyonel-macOS-universal.dmg`. When available, the page shows the published version and the matching **EXE** or **DMG** link for each system.
+`v0.3.0` and earlier Yerel Dönüştürücü packages are older apps. Their names do not match the current installer names, so the download page will not present them as Functional. New desktop packages use `Functional-Windows-x64.exe` and `Functional-macOS-universal.dmg`. Installers from the previous Fonksiyonel release remain available. When available, the page shows the published version and the matching **EXE** or **DMG** link for each system.
 
 ## GitHub Pages
 
@@ -99,14 +103,14 @@ The website’s **Desktop app** page reads `release.json`, generated from publis
 
 | Değişken | Kullanım |
 | --- | --- |
-| `PAGES_BASE_PATH` | Varsayılan `/`. Örnek depo yolu `/yerel-donusturucu/`. JS, Worker, WASM, model ve PWA kapsamı bu tabanı kullanır. |
+| `PAGES_BASE_PATH` | Varsayılan `/`. Örnek depo yolu `/fonksiyonel/`. JS, Worker, WASM, model ve PWA kapsamı bu tabanı kullanır. |
 | `PAGES_SITE_URL` | Tam site adresi. Canonical, Open Graph ve sitemap için kullanılır. Yerelde isteğe bağlıdır. |
 | `FONK_TEST_PORT` | Uçtan uca test sunucusu portu. Varsayılan 4178. |
 | `GH_TOKEN` | CI’nın masaüstü sürüm bilgisini okuması için kullanılan iş akışı kimlik bilgisi. Web bundle’ına aktarılmaz. |
 
 SEO için her aracın `tools/<kimlik>/` altında başlığı, açıklaması ve JavaScript olmadan okunabilen bir giriş sayfası bulunur. Katalogdaki araç dolaşımı hızlı ve çevrim dışı gezinme için `#/tool/<kimlik>` kullanır. Arama motorları URL parçalarını ayrı sayfalar olarak ele almayabileceği için üretimde sitemap, canonical bağlantılar ve statik ana sayfa linkleri `tools/<kimlik>/` yollarını kullanır. `#donustur` ve `#indir` adresleri de çalışır.
 
-Fonksiyonel masaüstü Release yayımlanana kadar indirme sayfası kurulum dosyası bulunmadığını gösterir. Uygulama modeli ve tek iş parçacıklı FFmpeg aynı siteden sunulur. Çapraz kaynak izolasyonu veya özel yanıt başlığı gerekmez. [Vite Pages kılavuzu](https://vite.dev/guide/static-deploy#github-pages)
+İndirme sayfası uygun bir masaüstü kurulumu bulunmadığında bunu gösterir. Uygulama modeli ve tek iş parçacıklı FFmpeg aynı siteden sunulur. Çapraz kaynak izolasyonu veya özel yanıt başlığı gerekmez. [Vite Pages kılavuzu](https://vite.dev/guide/static-deploy#github-pages)
 
 ## Masaüstünde geliştirme ve paketleme
 

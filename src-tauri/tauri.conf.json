@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Fonksiyonel",
+  "productName": "Functional",
   "version": "0.4.0",
   "identifier": "app.yereldonusturucu.converter",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [{
       "label": "main",
-      "title": "Fonksiyonel",
+      "title": "Functional",
       "width": 1050,
       "height": 810,
       "minWidth": 380,

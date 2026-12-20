@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => {
   const base = mode === 'desktop' ? './' : path ? `/${path}/` : '/';
   return {
     plugins: [react(), mode === 'desktop' ? {
-      name: 'fonksiyonel-desktop-licenses',
+      name: 'functional-desktop-licenses',
       writeBundle(output) { return copyWebLicenses(output.dir ?? 'dist'); },
     } : webOutput(base, env.PAGES_SITE_URL)],
     base,

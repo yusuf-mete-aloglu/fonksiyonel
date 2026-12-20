@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="48" viewBox="0 0 220 48" role="img" aria-labelledby="functional-title">
+  <title id="functional-title">Functional</title>
+  <g aria-hidden="true" transform="translate(4 4) scale(1.25)">
+    <rect x=".5" y=".5" width="31" height="31" rx="7" fill="#10141d" stroke="#83e8d0" stroke-opacity=".4"/>
+    <path fill="#83e8d0" d="M11 7h15l-3 5H8zm-3 7h14l-3 5H8zm0 7h5v3l-5 3z"/>
+  </g>
+  <text aria-hidden="true" x="56" y="33" fill="#eef3f6" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="27" font-weight="780" letter-spacing="-1.2">Functional<tspan fill="#83e8d0">.</tspan></text>
+</svg>

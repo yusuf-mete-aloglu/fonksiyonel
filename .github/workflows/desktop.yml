@@ -29,11 +29,11 @@ jobs:
           - os: windows-2022
             bundle: nsis
             target: x86_64-pc-windows-msvc
-            asset: Fonksiyonel-Windows-x64.exe
+            asset: Functional-Windows-x64.exe
           - os: ${{ inputs.macos_runner || 'macos-15-intel' }}
             bundle: dmg
             target: universal-apple-darwin
-            asset: Fonksiyonel-macOS-universal.dmg
+            asset: Functional-macOS-universal.dmg
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -105,5 +105,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release create "$RELEASE_TAG" --verify-tag --generate-notes \
-            release/Fonksiyonel-Windows-x64.exe \
-            release/Fonksiyonel-macOS-universal.dmg
+            release/Functional-Windows-x64.exe \
+            release/Functional-macOS-universal.dmg

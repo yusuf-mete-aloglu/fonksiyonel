@@ -34,7 +34,7 @@ test('serves tools and canonical metadata directly under the repository path', a
   const response = await request.get(address);
   expect(response.ok()).toBeTruthy();
   const html = await response.text();
-  expect(html).toContain('<title>JSON formatlama ve doğrulama · Fonksiyonel</title>');
+  expect(html).toContain('<title>JSON formatlama ve doğrulama · Functional</title>');
   expect(html).toContain(`<link rel="canonical" href="${response.url()}"`);
   const sitemap = await request.get('sitemap.xml');
   expect(await sitemap.text()).toContain(`<loc>${response.url()}</loc>`);
@@ -51,7 +51,7 @@ test('opens the shell and a previously loaded tool offline and clears its static
   await expect(page.getByRole('searchbox')).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   const toolPage = await page.goto('tools/json-format/');
-  expect(await toolPage?.text()).toContain('<title>JSON formatlama ve doğrulama · Fonksiyonel</title>');
+  expect(await toolPage?.text()).toContain('<title>JSON formatlama ve doğrulama · Functional</title>');
   await page.goto('./');
   await page.evaluate(() => { window.location.hash = '#/tool/json-format'; });
   await expect(page.getByRole('heading', { name: 'JSON formatlama ve doğrulama', level: 1 })).toBeVisible();
@@ -108,7 +108,7 @@ test('validate the PWA manifest and activate a waiting update', async ({ baseURL
     expect(manifest.errors).toEqual([]);
     expect(manifest.url).toBe(new URL('manifest.webmanifest', app).href);
     const data = JSON.parse(manifest.data!);
-    expect(data.name).toBe('Fonksiyonel');
+    expect(data.name).toBe('Functional');
     expect(data.display).toBe('standalone');
     expect(new URL(data.start_url, manifest.url).href).toBe(app.href);
     expect(new URL(data.scope, manifest.url).href).toBe(app.href);
@@ -135,4 +135,16 @@ test('keeps the static catalog hidden while the home app is loading', async ({ p
   await page.goto('./');
   await expect(page.locator('#root')).toBeEmpty();
   await expect(page.locator('.static-catalog')).toHaveCount(0);
+});
+
+test('offers desktop installers with the current and previous release names', async ({ page }) => {
+  const releaseUrl = 'https://github.com/yusuf-mete-aloglu/fonksiyonel/releases/download/v0.4.0/';
+  const windows = releaseUrl + 'Functional-Windows-x64.exe';
+  const macos = releaseUrl + 'Fonksiyonel-macOS-universal.dmg';
+  await page.route('**/release.json?minute=*', (route) => route.fulfill({
+    json: { version: '0.4.0', windows, macos },
+  }));
+  await page.goto('./#indir');
+  await expect(page.getByRole('link', { name: 'Windows için indir (EXE)' })).toHaveAttribute('href', windows);
+  await expect(page.getByRole('link', { name: 'macOS için indir (DMG)' })).toHaveAttribute('href', macos);
 });

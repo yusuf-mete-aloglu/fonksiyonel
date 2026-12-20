@@ -15,14 +15,17 @@ function readRelease(value: unknown): ReleaseInfo {
     || (value.windows !== null && typeof value.windows !== 'string')
     || (value.macos !== null && typeof value.macos !== 'string')) throw new Error();
   const assets = [
-    [value.windows, 'Fonksiyonel-Windows-x64.exe'],
-    [value.macos, 'Fonksiyonel-macOS-universal.dmg'],
+    [value.windows, 'Windows-x64.exe'],
+    [value.macos, 'macOS-universal.dmg'],
   ] as const;
   for (const [url, asset] of assets) {
     if (url === null) continue;
     const link = new URL(url);
-    if (link.origin !== 'https://github.com' || link.pathname.split('/').at(-1) !== asset
-      || !link.pathname.includes(`/releases/download/v${value.version}/`)) throw new Error();
+    const [, owner, repository, releases, download, tag, filename, ...extra] = link.pathname.split('/');
+    if (link.origin !== 'https://github.com' || link.username || link.password
+      || !owner || !repository || releases !== 'releases' || download !== 'download'
+      || tag !== `v${value.version}` || extra.length
+      || (filename !== `Functional-${asset}` && filename !== `Fonksiyonel-${asset}`)) throw new Error();
   }
   return { version: value.version, windows: value.windows, macos: value.macos };
 }
@@ -57,7 +60,7 @@ export function Downloads({ lang = 'tr', compact = false }: { lang?: Language; c
     { id: 'windows', name: 'Windows', system: l('Windows 10 veya 11 · x64', 'Windows 10 or 11 · x64'), extension: 'EXE', icon: Monitor,
       install: l('Kurulum dosyasını açın ve ekrandaki adımları izleyin. Uygulamayı Başlat menüsünden açabilirsiniz.', 'Open the installer and follow the on-screen instructions. Launch the app from the Start menu.') },
     { id: 'macos', name: 'macOS', system: l('macOS 13.3 veya üzeri · Apple Silicon ve Intel', 'macOS 13.3 or later · Apple Silicon and Intel'), extension: 'DMG', icon: Laptop,
-      install: l('DMG dosyasını açın, Fonksiyonel’i Uygulamalar klasörüne sürükleyin ve oradan başlatın.', 'Open the DMG and drag Fonksiyonel into Applications. Launch it from there.') },
+      install: l('DMG dosyasını açın, uygulamayı Uygulamalar klasörüne sürükleyin ve oradan başlatın.', 'Open the DMG and drag the app into Applications. Launch it from there.') },
   ] as const;
   const sorted = preferred === 'macos' ? [...platforms].reverse() : platforms;
 
@@ -85,7 +88,7 @@ export function Downloads({ lang = 'tr', compact = false }: { lang?: Language; c
       </section>
       <div className="release-status" role="status">
         {state.status === 'loading' && l('Sürüm bilgisi alınıyor…', 'Loading release information…')}
-        {state.status === 'unavailable' && l('Fonksiyonel masaüstü sürümü henüz yayımlanmadı.', 'The Fonksiyonel desktop release has not been published yet.')}
+        {state.status === 'unavailable' && l('Functional masaüstü sürümü henüz yayımlanmadı.', 'The Functional desktop release has not been published yet.')}
         {state.status === 'ready' && `${l('Güncel sürüm', 'Latest release')} · ${state.release.version}`}
       </div>
       <div className="platform-grid">
