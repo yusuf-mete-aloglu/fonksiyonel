@@ -69,10 +69,10 @@ function cacheNote(tool: Tool, lang: Language): string {
 }
 
 export function Toolkit() {
-  const [lang, setLang] = useState<Language>(() => readPreference('language') === 'en' ? 'en' : 'tr');
+  const [lang, setLang] = useState<Language>(() => readPreference('language') === 'tr' ? 'tr' : 'en');
   const [theme, setTheme] = useState<Theme>(() => {
     const value = readPreference('theme');
-    return value === 'light' || value === 'dark' ? value : 'system';
+    return value === 'system' || value === 'dark' ? value : 'light';
   });
   const [favorites, setFavorites] = useState(() => storedIds('favorites'));
   const [recents, setRecents] = useState(() => storedIds('recents').slice(0, 6));
@@ -125,10 +125,10 @@ export function Toolkit() {
   }, [tool]);
   useEffect(() => { store('recents', recents); }, [recents]);
   useEffect(() => { store('favorites', favorites); }, [favorites]);
-  useEffect(() => { store('theme', theme, 'system'); }, [theme]);
+  useEffect(() => { store('theme', theme, 'light'); }, [theme]);
   useEffect(() => {
     document.documentElement.lang = lang;
-    store('language', lang, 'tr');
+    store('language', lang, 'en');
     const title = tool ? t(lang, tool.name) : {
       home: t(lang, ['Cihazda çalışan araçlar', 'Tools that run on your device']),
       privacy: t(lang, ['Gizlilik ve depolama', 'Privacy and storage']),
@@ -152,9 +152,9 @@ export function Toolkit() {
   function clearPreferences() {
     setFavorites([]);
     setRecents([]);
-    setTheme('system');
-    setLang('tr');
-    setNotice('Yerel tercihler, favoriler ve geçmiş temizlendi.');
+    setTheme('light');
+    setLang('en');
+    setNotice('Local preferences, favorites, and history cleared.');
   }
 
   return (

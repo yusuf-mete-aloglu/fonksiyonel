@@ -33,27 +33,27 @@ export function webOutput(base: string, siteUrl: string | undefined): Plugin {
       const outDir = output.dir ?? 'dist';
       await copyWebLicenses(outDir);
       const source = await readFile(join(outDir, 'index.html'), 'utf8');
-      const list = tools.map((tool) => `<li><a href="${base}tools/${tool.id}/">${escape(tool.name[0])}</a></li>`).join('');
-      const home = source.replace('<div id="root"></div>', `<div id="root"></div><noscript><main class="static-catalog"><h1>Functional</h1><p>Görsel, PDF, metin, kod ve medya dosyaları için cihazda çalışan araçlar.</p><ul>${list}</ul></main></noscript>`);
+      const list = tools.map((tool) => `<li><a href="${base}tools/${tool.id}/">${escape(tool.name[1])}</a></li>`).join('');
+      const home = source.replace('<div id="root"></div>', `<div id="root"></div><noscript><main class="static-catalog"><h1>Functional</h1><p>On-device tools for images, PDFs, text, code, and media.</p><ul>${list}</ul></main></noscript>`);
       await writeFile(join(outDir, 'index.html'), home);
       await Promise.all(tools.map(async (tool) => {
         const folder = join(outDir, 'tools', tool.id);
         const address = site ? new URL(`tools/${tool.id}/`, site).href : undefined;
-        const title = escape(`${tool.name[0]} · Functional`);
-        const description = escape(tool.description[0]);
+        const title = escape(`${tool.name[1]} · Functional`);
+        const description = escape(tool.description[1]);
         let html = source.replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
           .replace(/(name="description" content=")[^"]+/, `$1${description}`)
           .replace(/(property="og:title" content=")[^"]+/, `$1${title}`)
           .replace(/(property="og:description" content=")[^"]+/, `$1${description}`)
-          .replace('<div id="root"></div>', `<div id="root"></div><noscript><main class="static-catalog"><p><a href="${base}">Tüm araçlar</a></p><h1>${escape(tool.name[0])}</h1><p>${description}</p></main></noscript>`);
+          .replace('<div id="root"></div>', `<div id="root"></div><noscript><main class="static-catalog"><p><a href="${base}">All tools</a></p><h1>${escape(tool.name[1])}</h1><p>${description}</p></main></noscript>`);
         if (site && address) html = html.replaceAll(`"${site.href}"`, `"${address}"`);
         await mkdir(folder, { recursive: true });
         await writeFile(join(folder, 'index.html'), html);
       }));
       const manifest = {
         id: './', scope: './', start_url: './', name: 'Functional', short_name: 'Functional',
-        description: 'Görsel, PDF, metin, kod ve medya dosyaları için cihazda çalışan araçlar.',
-        lang: 'tr', display: 'standalone', background_color: '#10141d', theme_color: '#10141d',
+        description: 'On-device tools for images, PDFs, text, code, and media.',
+        lang: 'en', display: 'standalone', background_color: '#f5f7f8', theme_color: '#f5f7f8',
         icons: [
           { src: 'app-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: 'app-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

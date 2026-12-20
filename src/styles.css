@@ -1,8 +1,8 @@
 :root {
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-  color-scheme: dark;
-  color: #eff3fb;
-  background: #10141d;
+  color-scheme: light;
+  color: #19262e;
+  background: #f5f7f8;
   font-synthesis: none;
   --surface: #171d29;
   --surface-deep: #131a25;

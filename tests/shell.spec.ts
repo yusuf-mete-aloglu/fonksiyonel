@@ -1,16 +1,40 @@
 import { createServer } from 'node:http';
 import { expect, test } from '@playwright/test';
 
+test('defaults to English and light and keeps explicitly selected preferences', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('./');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('.toolkit')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('.toolkit')).toHaveCSS('color-scheme', 'light');
+
+  await page.getByRole('button', { name: 'Choose theme' }).click();
+  await page.getByRole('button', { name: 'System', exact: true }).click();
+  await page.getByRole('button', { name: 'Türkçeye geç' }).click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
+  await expect(page.locator('.toolkit')).toHaveAttribute('data-theme', 'system');
+  await expect(page.locator('.toolkit')).toHaveCSS('color-scheme', 'dark');
+
+  await page.goto('./#/privacy');
+  await page.getByRole('button', { name: 'Tercihleri temizle' }).click();
+  await expect(page.getByText('Local preferences, favorites, and history cleared.')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('.toolkit')).toHaveAttribute('data-theme', 'light');
+});
+
 test('supports Turkish search, persistent favorites, recents, command navigation and theme selection', async ({ page }) => {
   await page.goto('./');
+  await page.getByRole('button', { name: 'Türkçeye geç' }).click();
   await page.getByRole('searchbox').fill('arka plan');
   const results = page.getByRole('region', { name: 'Tüm araçlar' });
   await expect(results.getByRole('link', { name: 'Arka plan kaldırma', exact: true })).toBeVisible();
   await results.getByRole('button', { name: 'Arka plan kaldırma aracını favorilere ekle veya kaldır' }).click();
   await page.getByRole('button', { name: 'Switch to English' }).click();
   await page.getByRole('button', { name: 'Choose theme' }).click();
-  await page.getByRole('button', { name: 'Light', exact: true }).click();
-  await expect(page.locator('.toolkit')).toHaveAttribute('data-theme', 'light');
+  await page.getByRole('button', { name: 'Dark', exact: true }).click();
+  await expect(page.locator('.toolkit')).toHaveAttribute('data-theme', 'dark');
   await page.getByRole('button', { name: 'Clear search' }).click();
   await page.getByRole('button', { name: 'Favorites', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Favorites' }).getByRole('link', { name: 'Background remover' })).toBeVisible();
@@ -25,7 +49,7 @@ test('supports Turkish search, persistent favorites, recents, command navigation
   await page.getByRole('link', { name: 'All tools', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Recently used' })).toBeVisible();
   await page.reload();
-  await expect(page.locator('.toolkit')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('.toolkit')).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByRole('button', { name: 'Türkçeye geç' })).toBeVisible();
 });
 
@@ -34,15 +58,15 @@ test('serves tools and canonical metadata directly under the repository path', a
   const response = await request.get(address);
   expect(response.ok()).toBeTruthy();
   const html = await response.text();
-  expect(html).toContain('<title>JSON formatlama ve doğrulama · Functional</title>');
+  expect(html).toContain('<title>JSON formatter and validator · Functional</title>');
   expect(html).toContain(`<link rel="canonical" href="${response.url()}"`);
   const sitemap = await request.get('sitemap.xml');
   expect(await sitemap.text()).toContain(`<loc>${response.url()}</loc>`);
 
   await page.goto(address);
-  await expect(page.getByRole('heading', { name: 'JSON formatlama ve doğrulama', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'JSON formatter and validator', level: 1 })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'JSON formatlama ve doğrulama', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'JSON formatter and validator', level: 1 })).toBeVisible();
 });
 
 test('opens the shell and a previously loaded tool offline and clears its static cache', async ({ browserName, context, page }) => {
@@ -51,20 +75,20 @@ test('opens the shell and a previously loaded tool offline and clears its static
   await expect(page.getByRole('searchbox')).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   const toolPage = await page.goto('tools/json-format/');
-  expect(await toolPage?.text()).toContain('<title>JSON formatlama ve doğrulama · Functional</title>');
+  expect(await toolPage?.text()).toContain('<title>JSON formatter and validator · Functional</title>');
   await page.goto('./');
   await page.evaluate(() => { window.location.hash = '#/tool/json-format'; });
-  await expect(page.getByRole('heading', { name: 'JSON formatlama ve doğrulama', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'JSON formatter and validator', level: 1 })).toBeVisible();
   await expect(page.locator('.kit-workspace textarea').first()).toBeVisible();
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('.kit-workspace textarea').first()).toBeVisible();
-  await expect(page.getByRole('status').filter({ hasText: /^Çevrim dışı$/ })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /^Offline$/ })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Gizlilik ve depolama', exact: true }).click();
-  await expect(page.getByText(/^Kullanılan alan: /)).not.toHaveText('Kullanılan alan: —');
-  await page.getByRole('button', { name: 'Önbelleği temizle' }).click();
-  await expect(page.getByText('Önbellek temizlendi.')).toBeVisible();
+  await page.getByRole('link', { name: 'Privacy and storage', exact: true }).click();
+  await expect(page.getByText(/^Space used: /)).not.toHaveText('Space used: —');
+  await page.getByRole('button', { name: 'Clear cache' }).click();
+  await expect(page.getByText('Cache cleared.')).toBeVisible();
   const cacheKeys = await page.evaluate(() => caches.keys());
   expect(cacheKeys.filter((key) => key.startsWith('fonksiyonel:'))).toHaveLength(0);
 });
@@ -110,6 +134,8 @@ test('validate the PWA manifest and activate a waiting update', async ({ baseURL
     const data = JSON.parse(manifest.data!);
     expect(data.name).toBe('Functional');
     expect(data.display).toBe('standalone');
+    expect(data.lang).toBe('en');
+    expect(data.theme_color).toBe('#f5f7f8');
     expect(new URL(data.start_url, manifest.url).href).toBe(app.href);
     expect(new URL(data.scope, manifest.url).href).toBe(app.href);
     expect(data.icons.map((icon: { sizes: string }) => icon.sizes)).toContain('512x512');
@@ -117,7 +143,7 @@ test('validate the PWA manifest and activate a waiting update', async ({ baseURL
 
     publishUpdate = true;
     await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
-    const update = page.getByRole('button', { name: 'Yeni sürümü yükle' });
+    const update = page.getByRole('button', { name: 'Install update' });
     await expect(update).toBeVisible();
     expect(await page.evaluate(async () => Boolean((await navigator.serviceWorker.ready).waiting))).toBe(true);
     await Promise.all([page.waitForEvent('load'), update.click()]);
@@ -145,6 +171,6 @@ test('offers desktop installers with the current and previous release names', as
     json: { version: '0.4.0', windows, macos },
   }));
   await page.goto('./#indir');
-  await expect(page.getByRole('link', { name: 'Windows için indir (EXE)' })).toHaveAttribute('href', windows);
-  await expect(page.getByRole('link', { name: 'macOS için indir (DMG)' })).toHaveAttribute('href', macos);
+  await expect(page.getByRole('link', { name: 'Download for Windows (EXE)' })).toHaveAttribute('href', windows);
+  await expect(page.getByRole('link', { name: 'Download for macOS (DMG)' })).toHaveAttribute('href', macos);
 });
