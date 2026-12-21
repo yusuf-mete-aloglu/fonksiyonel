@@ -9,5 +9,5 @@ src-tauri/notices/dependencies.txt
 playwright-report/
 test-results/
 
-ios/**/xcuserdata/
-ios/**/project.xcworkspace/
+/ios/
+/MOBILE.md

@@ -4,7 +4,7 @@
 
 # Functional
 
-Görsel, PDF, metin, kod, ses ve video işlemleri için cihazda çalışan bir web araç seti. React ve TypeScript arayüzü Vite ile statik olarak derlenir. Web kataloğu Türkçe ve İngilizce kullanılabilir. Web, masaüstü ve iOS prototipi aynı 40 araçlık kataloğu kullanır. Sekiz düzenleyici 24 işlemi gruplar. Eski işlem bağlantıları ilgili sekmeyi açar.
+Görsel, PDF, metin, kod, ses ve video işlemleri için cihazda çalışan bir web araç seti. React ve TypeScript arayüzü Vite ile statik olarak derlenir. Web kataloğu Türkçe ve İngilizce kullanılabilir. Web ve masaüstü uygulaması aynı 40 araçlık kataloğu kullanır. Sekiz düzenleyici 24 işlemi gruplar. Eski işlem bağlantıları ilgili sekmeyi açar.
 
 ## Araçlar
 
@@ -21,7 +21,7 @@ Katalogda anahtar sözcüklerle arama yapılabilir. Cmd+K veya Ctrl+K komut pale
 
 Katalogda PDF → JPG ve JPG → PDF gibi yönlü aramalar kullanılabilir. Araçtan dönüşte arama, kategori ve kaydırma konumu oturum içinde korunur. Ortak medya panelinde en fazla 32 MiB boyutundaki uyumlu PDF ve raster görsel çıktıları başka bir araca aktarılabilir. Aktarım bellekte yapılır ve sayfa yenilendiğinde kaybolur.
 
-Dosya paylaşabilen tarayıcılarda **Paylaş** sistem menüsünü açar. Dosyanın hangi uygulamaya aktarılacağını kullanıcı seçer. iPhone simülatör prototipini [Xcode projesi](ios/Functional.xcodeproj) ile çalıştırabilirsiniz. Mağaza paketleri henüz hazır değildir. [Mobil mimari ve yayın planı](MOBILE.md) teknoloji karşılaştırmasını, cihaz testlerini ve mağaza adımlarını kapsar.
+Dosya paylaşabilen tarayıcılarda **Paylaş** sistem menüsünü açar. Dosyanın hangi uygulamaya aktarılacağını kullanıcı seçer.
 
 ## Yerelde çalıştırma
 
