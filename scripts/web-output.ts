@@ -3,7 +3,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
 import { copyWebLicenses } from './web-licenses.ts';
-import { tools } from '../src/toolkit/shell/registry.ts';
+import { editorFor, operations, tools } from '../src/toolkit/shell/registry.ts';
 
 function escape(text: string) {
   return text.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!);
@@ -36,8 +36,9 @@ export function webOutput(base: string, siteUrl: string | undefined): Plugin {
       const list = tools.map((tool) => `<li><a href="${base}tools/${tool.id}/">${escape(tool.name[1])}</a></li>`).join('');
       const home = source.replace('<div id="root"></div>', `<div id="root"></div><noscript><main class="static-catalog"><h1>Functional</h1><p>On-device tools for images, PDFs, text, code, and media.</p><ul>${list}</ul></main></noscript>`);
       await writeFile(join(outDir, 'index.html'), home);
-      await Promise.all(tools.map(async (tool) => {
-        const folder = join(outDir, 'tools', tool.id);
+      await Promise.all(operations.map(async (operation) => {
+        const tool = tools.find(item => item.id === (editorFor.get(operation.id) ?? operation.id))!;
+        const folder = join(outDir, 'tools', operation.id);
         const address = site ? new URL(`tools/${tool.id}/`, site).href : undefined;
         const title = escape(`${tool.name[1]} · Functional`);
         const description = escape(tool.description[1]);

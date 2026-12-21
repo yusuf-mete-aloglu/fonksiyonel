@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ChangeEvent, InputHTMLAttributes, ReactNode } from 'react'
 import { FileDownload } from '../../components/file-download'
-import { desktop } from '../../platform'
+import { desktop, selectedFiles } from '../../platform'
 import { explainError, MAX_TEXT, wording } from './shared'
 import type { Language } from './shared'
 import type { DiffChunk } from './protocol'
@@ -38,9 +38,9 @@ export function FilePicker({ lang, files, onChange, accept, multiple, note }: {
   const [dragging, setDragging] = useState(false)
   const id = useId()
   const pick = (event: ChangeEvent<HTMLInputElement>) => {
-    const selected = Array.from(event.currentTarget.files ?? [])
+    const selected = selectedFiles(event.currentTarget)
     if (selected.length) onChange(selected)
-    event.currentTarget.value = ''
+
   }
   return <div className={`util-drop ${dragging ? 'util-dragging' : ''}`}
     onDragOver={(event) => { event.preventDefault(); setDragging(true) }}
@@ -51,7 +51,12 @@ export function FilePicker({ lang, files, onChange, accept, multiple, note }: {
     <label htmlFor={id}>{wording(lang, 'Dosya seçin veya buraya bırakın', 'Choose a file or drop it here')}</label>
     <input id={id} type="file" accept={accept} multiple={multiple} onChange={pick} />
     <span>{note}</span>
-    {files.length > 0 && <p role="status">{files.length === 1 ? files[0].name : wording(lang, `${files.length} dosya seçildi`, `${files.length} files selected`)}</p>}
+    {files.length > 0 && <ul className="util-files">{files.map((file, index) =>
+      <li key={index}>{file.name} · {new Intl.NumberFormat(lang).format(file.size)} B
+        <button type="button" aria-label={wording(lang, `Kaldır ${file.name}`, `Remove ${file.name}`)}
+          onClick={() => onChange(files.filter((_, i) => i !== index))}>×</button>
+      </li>)}</ul>}
+    {files.length > 1 && <p role="status">{wording(lang, `${files.length} dosya seçildi`, `${files.length} files selected`)}</p>}
   </div>
 }
 

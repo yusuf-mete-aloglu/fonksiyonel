@@ -22,7 +22,7 @@ async function run(page: Page) {
   return page.getByRole('textbox', { name: 'Output', exact: true })
 }
 
-test('text counting, sorting, case conversion, whitespace repair and sample generation', async ({ page }) => {
+test('text counting, sorting, case conversion, whitespace repair', async ({ page }) => {
   await open(page, 'word-counter')
   await page.getByLabel('Input', { exact: true }).fill('Merhaba dünya 🛠')
   await expect(await run(page)).toHaveValue(/Words — 2[\s\S]*Characters \(Unicode code points\) — 15/)
@@ -39,10 +39,6 @@ test('text counting, sorting, case conversion, whitespace repair and sample gene
   await open(page, 'trim-text')
   await page.getByLabel('Input').fill('  a  b\n\n\n  c ')
   await expect(await run(page)).toHaveValue('a b\n\nc')
-  await open(page, 'lorem-ipsum')
-  await page.getByLabel('Number of paragraphs').fill('2')
-  await page.getByRole('button', { name: 'Generate', exact: true }).click()
-  await expect(page.getByLabel('Output')).toHaveValue(/^Lorem ipsum[\s\S]*\n\nDonec/)
 })
 
 test('diff and Markdown render locally, with active document elements omitted', async ({ page }) => {
@@ -63,7 +59,7 @@ test('diff and Markdown render locally, with active document elements omitted', 
   expect(imageRequests).toHaveLength(0)
 })
 
-test('developer conversions, timestamp, hash, UUID, and local JWT inspection', async ({ page }) => {
+test('developer conversions, and hash', async ({ page }) => {
   await open(page, 'json-format')
   await page.getByLabel('Input').fill('{"name":"Ada"}')
   await expect(await run(page)).toHaveValue('{\n  "name": "Ada"\n}')
@@ -87,19 +83,9 @@ test('developer conversions, timestamp, hash, UUID, and local JWT inspection', a
   await open(page, 'url-encoding')
   await page.getByLabel('Input').fill('x y&z')
   await expect(await run(page)).toHaveValue('x%20y%26z')
-  await open(page, 'timestamp')
-  await page.getByLabel('Timestamp or date').fill('0')
-  await expect(await run(page)).toHaveValue('1970-01-01T00:00:00.000Z')
   await open(page, 'hash')
   await page.getByLabel('Input').fill('abc')
   await expect(await run(page)).toHaveValue('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
-  await open(page, 'uuid')
-  await page.getByRole('button', { name: 'Generate', exact: true }).click()
-  await expect(page.getByLabel('Output')).toHaveValue(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/)
-  await open(page, 'jwt-view')
-  await expect(page.getByRole('note').filter({ hasText: 'It does not verify the signature.' })).toBeVisible()
-  await page.getByLabel('JWT', { exact: true }).fill('eyJhbGciOiJub25lIn0.eyJuYW1lIjoiQWRhIn0.')
-  await expect(await run(page)).toHaveValue(/"name": "Ada"/)
 })
 
 test('browser workers run HTML, CSS and JavaScript minifiers and regex matching', async ({ page }) => {
@@ -121,16 +107,10 @@ test('browser workers run HTML, CSS and JavaScript minifiers and regex matching'
   await expect(page.getByText('The operation failed.', { exact: false })).toBeVisible()
 })
 
-test('color, gradient, shadow, password and unit tools yield actionable output', async ({ page }) => {
+test('color, password and unit tools yield actionable output', async ({ page }) => {
   await open(page, 'color-convert')
   await page.getByLabel('Color', { exact: true }).fill('hsl(120 100% 50%)')
   await expect(await run(page)).toHaveValue('#00ff00\nrgb(0, 255, 0)\nhsl(120 100% 50%)')
-  await open(page, 'css-gradient')
-  await page.getByRole('button', { name: 'Generate CSS', exact: true }).click()
-  await expect(page.getByLabel('Output')).toHaveValue('background: linear-gradient(135deg, #6de2ce, #3c67d9);')
-  await open(page, 'box-shadow')
-  await page.getByRole('button', { name: 'Generate CSS', exact: true }).click()
-  await expect(page.getByLabel('Output')).toHaveValue(/^box-shadow: 0px 8px 24px 0px #[a-f0-9]{8};$/)
   await open(page, 'password')
   await page.getByRole('button', { name: 'Generate password', exact: true }).click()
   await expect(page.getByLabel('Output')).toHaveValue(/^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^a-zA-Z0-9]).{20}$/)

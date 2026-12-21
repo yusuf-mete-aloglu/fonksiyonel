@@ -2,6 +2,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import type { Format } from './conversion/types';
 
 export const desktop = isTauri();
+export const packaged = desktop || import.meta.env.MODE === 'ios';
 
 export async function saveOutput(blob: Blob, name: string, format?: Format): Promise<boolean> {
   if (desktop) {
@@ -34,4 +35,30 @@ export async function saveOutput(blob: Blob, name: string, format?: Format): Pro
     window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
   }
   return true;
+}
+
+export const imageTypes = 'image/png,image/jpeg,image/webp,image/heic,image/heif,.png,.jpg,.jpeg,.jpe,.webp,.heic,.heif';
+
+export function selectedFiles(input: HTMLInputElement): File[] {
+  const selection = Array.from(input.files ?? []);
+  input.value = '';
+  return selection;
+}
+
+export function shareableFile(blob: Blob, name: string) {
+  if (desktop || !navigator.share || !navigator.canShare) return;
+  try {
+    const file = new File([blob], name, { type: blob.type });
+    if (navigator.canShare({ files: [file] })) return file;
+  } catch { /* Unsupported file type or permissions policy. */ }
+}
+
+export async function shareFile(file: File) {
+  try {
+    await navigator.share({ files: [file] });
+    return 'shared';
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled';
+    return 'failed';
+  }
 }

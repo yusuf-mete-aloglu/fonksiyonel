@@ -19,10 +19,10 @@ test('resizes an image and rejects malformed and oversized input', async ({ page
   await expect(page.locator('.file-comparison img')).toHaveCount(2);
   await submit(page, [{ ...photo, buffer: Buffer.from('not a PNG') }]);
   await expect(page.locator('.file-error')).toBeVisible();
-  await page.locator('.file-workbench input[type=file]')
+  await page.locator('.file-workbench .file-drop input[type=file]')
     .setInputFiles([{ ...photo, buffer: Buffer.alloc(32 * 1024 * 1024 + 1) }]);
   await expect(page.locator('.file-error')).toContainText('32 MiB');
-  await expect(page.getByRole('button', { name: 'Process', exact: true })).toBeDisabled();
+  await expect(page.locator('.file-workbench button[type=submit]')).toBeDisabled();
 });
 
 test('rasterizes a stripped SVG without sending remote requests', async ({ page }) => {

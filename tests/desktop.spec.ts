@@ -51,7 +51,7 @@ test.beforeEach(async ({ page }) => {
 
 test('native utility exports handle cancellation and write errors before saving the selected file', async ({ page }) => {
   await page.goto('./#indir');
-  await expect(page.getByText('62 tools', { exact: true })).toBeVisible();
+  await expect(page.getByText('40 tools', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Desktop app' })).toHaveCount(0);
   expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
 

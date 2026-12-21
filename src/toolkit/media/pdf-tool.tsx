@@ -1,3 +1,4 @@
+import { imageTypes } from '../../platform';
 import FileTool from './file-tool';
 import { pdfPages } from './pdf-pages';
 import { blobOf, language, maxBatchBytes, nameWithSuffix, numberField, numberValue, qualityField } from './shared';
@@ -202,7 +203,7 @@ export default function PdfTool({ id, lang }: { id: string; lang: Language }) {
   const fromImages = id === 'pdf-from-images';
   const operation: Operation = {
     ...operations[id],
-    accept: fromImages ? '.png,.jpg,.jpeg,.webp,.heic,.heif,.svg' : '.pdf,application/pdf',
+    accept: fromImages ? imageTypes + ',.svg,image/svg+xml' : '.pdf,application/pdf',
     maxFileMiB: 32,
     multiple: fromImages || id === 'pdf-merge',
     run: (job) => {
@@ -212,5 +213,5 @@ export default function PdfTool({ id, lang }: { id: string; lang: Language }) {
       return changePages(id, job);
     },
   };
-  return <FileTool operation={operation} lang={lang} />;
+  return <FileTool toolId={id} operation={operation} lang={lang} />;
 }

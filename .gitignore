@@ -8,3 +8,6 @@ src-tauri/notices/dependencies.txt
 !.env.example
 playwright-report/
 test-results/
+
+ios/**/xcuserdata/
+ios/**/project.xcworkspace/

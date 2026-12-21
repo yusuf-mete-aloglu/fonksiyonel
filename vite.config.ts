@@ -6,9 +6,10 @@ import { webOutput } from './scripts/web-output.ts';
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'PAGES_');
   const path = (env.PAGES_BASE_PATH ?? '/').replace(/^\/+|\/+$/g, '');
-  const base = mode === 'desktop' ? './' : path ? `/${path}/` : '/';
+  const packaged = mode === 'desktop' || mode === 'ios';
+  const base = packaged ? './' : path ? `/${path}/` : '/';
   return {
-    plugins: [react(), mode === 'desktop' ? {
+    plugins: [react(), packaged ? {
       name: 'functional-desktop-licenses',
       writeBundle(output) { return copyWebLicenses(output.dir ?? 'dist'); },
     } : webOutput(base, env.PAGES_SITE_URL)],

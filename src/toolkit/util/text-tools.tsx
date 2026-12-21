@@ -1,8 +1,9 @@
-import { useState } from 'react'
-import { boundedInteger, checksum, ToolError, wording } from './shared'
+import { Draft } from '../shell/editor'
+import { useContext, useEffect, useState } from 'react'
+import { checksum, ToolError, wording } from './shared'
 import type { Language } from './shared'
-import { changeCase, cleanWhitespace, loremIpsum, sortLines, textStats, uniqueLines } from './text'
-import { convertColor, convertTimestamp, decodeBase64, decodeJwt, encodeBase64 } from './developer'
+import { changeCase, cleanWhitespace, sortLines, textStats, uniqueLines } from './text'
+import { convertColor, decodeBase64, encodeBase64 } from './developer'
 import { inWorker } from './worker'
 import { Choice, Editor, Field, useJob, Workbench } from './ui'
 import type { Result } from './ui'
@@ -17,13 +18,10 @@ const modes: Record<string, Option[]> = {
   'json-yaml': [['json', 'JSON → YAML'], ['yaml', 'YAML → JSON']],
   'base64': [['encode', 'Kodla', 'Encode'], ['decode', 'Çöz', 'Decode']],
   'url-encoding': [['encode', 'Kodla', 'Encode'], ['decode', 'Çöz', 'Decode']],
-  'timestamp': [['seconds', 'Unix saniye → ISO 8601', 'Unix seconds → ISO 8601'], ['milliseconds', 'Unix milisaniye → ISO 8601', 'Unix milliseconds → ISO 8601'],
-    ['date', 'ISO 8601 → Unix']],
   'hash': [['SHA-256', 'SHA-256'], ['SHA-512', 'SHA-512']],
 }
 
 const examples: Record<string, string> = {
-  'timestamp': '2026-12-07T13:00:00+03:00',
   'color-convert': 'hsl(170 67% 66%)',
   'markdown-preview': '# Markdown\n\n**Bold** · *italic*',
   'json-format': '{"key":"value"}',
@@ -44,14 +42,14 @@ function presentStats(value: string, lang: Language) {
 export default function TextTools({ id, lang }: { id: string; lang: Language }) {
   const options = modes[id]
   const [mode, setMode] = useState(options?.[0][0] ?? '')
-  const [source, setSource] = useState('')
+  const draft = useContext(Draft)
+  const [source, setSource] = useState(draft?.text ?? '')
+  useEffect(() => { if (draft) draft.text = source }, [draft, source])
   const [target, setTarget] = useState('')
   const [pattern, setPattern] = useState('')
   const [flags, setFlags] = useState('g')
-  const [amount, setAmount] = useState(id === 'uuid' ? '1' : '3')
   const job = useJob(lang)
   const t = (tr: string, en: string) => wording(lang, tr, en)
-  const generated = id === 'uuid' || id === 'lorem-ipsum'
 
   async function execute(signal: AbortSignal): Promise<Result> {
     switch (id) {
@@ -85,8 +83,6 @@ export default function TextTools({ id, lang }: { id: string; lang: Language }) 
         })
         return { html }
       }
-      case 'lorem-ipsum':
-        return { text: loremIpsum(amount) }
       case 'json-format': case 'json-yaml': {
         const { text } = await inWorker({ action: id, mode, source }, signal)
         return { text }
@@ -104,55 +100,48 @@ export default function TextTools({ id, lang }: { id: string; lang: Language }) 
         const { text } = await inWorker({ action: 'regex', pattern, flags, source }, signal)
         return { text }
       }
-      case 'uuid':
-        return { text: Array.from({ length: boundedInteger(amount, 1, 100) }, () => crypto.randomUUID()).join('\n') }
-      case 'timestamp':
-        return { text: convertTimestamp(source, mode) }
       case 'hash':
         return { text: await checksum(new TextEncoder().encode(source), mode) }
       case 'color-convert': {
         const { hex, output } = convertColor(source)
         return { text: output, color: hex }
       }
-      case 'jwt-view':
-        return { text: decodeJwt(source) }
       default:
         throw new ToolError('Araç bulunamadı.', 'Tool unavailable.')
     }
   }
 
   const editorLabel = id === 'text-diff' ? t('İlk metin', 'Original text')
-    : id === 'jwt-view' ? 'JWT'
       : id === 'regex-test' ? t('Test metni', 'Test text')
         : id === 'color-convert' ? t('Renk', 'Color')
-          : id === 'timestamp' ? t('Zaman damgası veya tarih', 'Timestamp or date') : t('Girdi', 'Input')
+          : t('Girdi', 'Input')
 
+  const sample = examples[id]
   return <Workbench job={job} lang={lang} execute={execute}
-    label={generated ? t('Oluştur', 'Generate') : id === 'markdown-preview' ? t('Önizle', 'Preview') : undefined}>
+    label={id === 'markdown-preview' ? t('Önizle', 'Preview') : undefined}>
     {options && <Choice label={id === 'hash' ? t('Algoritma', 'Algorithm') : t('İşlem', 'Operation')}
       value={mode} options={options.map(([value, tr, en]) => [value, t(tr, en ?? tr)])}
       onChange={(value) => { job.reset(); setMode(value) }} />}
-    {id === 'jwt-view' && <p className="util-help" role="note">{t(
-      'Bu araç yalnızca JWT başlığını ve içeriğini yerel olarak çözümler. İmza doğrulanmaz.',
-      'This tool decodes the JWT header and payload locally. It does not verify the signature.')}</p>}
     {id === 'regex-test' && <div className="util-columns">
       <Field label={t('Düzenli ifade', 'Pattern')} maxLength={1_000} value={pattern} spellCheck={false} placeholder="\\b(\\w+)\\b"
         onChange={(event) => { job.reset(); setPattern(event.target.value) }} />
       <Field label={t('Bayraklar', 'Flags')} maxLength={8} value={flags} spellCheck={false} placeholder="gim"
         onChange={(event) => { job.reset(); setFlags(event.target.value) }} />
     </div>}
-    {generated
-      ? <Field label={id === 'uuid' ? t('UUID adedi', 'Number of UUIDs') : t('Paragraf sayısı', 'Number of paragraphs')}
-        type="number" min="1" max={id === 'uuid' ? 100 : 20} value={amount}
-        onChange={(event) => { job.reset(); setAmount(event.target.value) }} />
-      : <div className={id === 'text-diff' ? 'util-columns' : undefined}>
-        <Editor label={editorLabel} value={source} placeholder={id === 'timestamp' && mode !== 'date'
-          ? (mode === 'seconds' ? '1796637600' : '1796637600000') : examples[id]}
-          maxLength={id === 'regex-test' ? 50_000 : id === 'color-convert' || id === 'timestamp' ? 80 : undefined}
-          rows={id === 'color-convert' || id === 'timestamp' ? 2 : 7}
+    <div className={id === 'text-diff' ? 'util-columns' : undefined}>
+        <Editor label={editorLabel} value={source} placeholder={sample}
+          maxLength={id === 'regex-test' ? 50_000 : id === 'color-convert' ? 80 : undefined}
+          rows={id === 'color-convert' ? 2 : 7}
           onChange={(value) => { job.reset(); setSource(value) }} />
         {id === 'text-diff' && <Editor label={t('İkinci metin', 'Revised text')} value={target}
           onChange={(value) => { job.reset(); setTarget(value) }} />}
-      </div>}
+    </div>
+    <div className="util-actions">
+      {sample && !source && <button type="button" onClick={() => { job.reset(); setSource(sample) }}>{t('Örnek kullan', 'Use example')}</button>}
+      <button type="button" disabled={!source && !target && !pattern} onClick={() => {
+        job.reset(); setSource(''); setTarget(''); setPattern('')
+      }}>{t('Temizle', 'Clear')}</button>
+      {id === 'word-counter' && source.length < 10000 && <output>{presentStats(source, lang).split('\n').slice(0, 2).join(' · ')}</output>}
+    </div>
   </Workbench>
 }

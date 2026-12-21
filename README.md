@@ -4,7 +4,7 @@
 
 # Functional
 
-Görsel, PDF, metin, kod, ses ve video işlemleri için cihazda çalışan bir web araç seti. React ve TypeScript arayüzü Vite ile statik olarak derlenir. Web kataloğu Türkçe ve İngilizce kullanılabilir. Tauri ile paketlenen Windows ve macOS uygulamasında aynı 62 araç bulunur.
+Görsel, PDF, metin, kod, ses ve video işlemleri için cihazda çalışan bir web araç seti. React ve TypeScript arayüzü Vite ile statik olarak derlenir. Web kataloğu Türkçe ve İngilizce kullanılabilir. Web, masaüstü ve iOS prototipi aynı 40 araçlık kataloğu kullanır. Sekiz düzenleyici 24 işlemi gruplar. Eski işlem bağlantıları ilgili sekmeyi açar.
 
 ## Araçlar
 
@@ -12,12 +12,16 @@ Görsel, PDF, metin, kod, ses ve video işlemleri için cihazda çalışan bir w
 | --- | --- |
 | Görsel | Format dönüştürme, arka plan kaldırma, sıkıştırma, boyutlandırma, kırpma, döndürme, aynalama, EXIF ve metadata gösterme, metadata temizleme, SVG ve raster dönüştürme, favicon, renk paleti, toplu görsel işleme. Uygun çıktılarda önce/sonra önizlemesi, boyut farkı, çıktı kalitesi ve çözünürlük ayarı bulunur. |
 | PDF | Birleştirme, bölme, sıkıştırma, sayfa döndürme, silme ve yeniden sıralama, PDF’yi görsellere dönüştürme, görsellerden PDF, metin çıkarma ve sayfa önizleme. |
-| Metin | Kelime ve karakter sayacı, metin karşılaştırma, büyük/küçük harf, yinelenen satırları kaldırma, sıralama, boşluk temizleme, Markdown önizleme ve Lorem Ipsum. |
-| Geliştirici | JSON formatlama ve doğrulama, JSON/YAML, Base64, URL kodlama, HTML/CSS/JavaScript küçültme, Regex, UUID, Unix zaman damgası, SHA-256/SHA-512, HEX/RGB/HSL, CSS gradient, CSS box-shadow ve JWT görüntüleme. |
+| Metin | Kelime ve karakter sayacı, metin karşılaştırma, büyük/küçük harf, yinelenen satırları kaldırma, sıralama, boşluk temizleme, Markdown önizleme. |
+| Geliştirici | JSON formatlama ve doğrulama, JSON/YAML, Base64, URL kodlama, HTML/CSS/JavaScript küçültme, Regex, SHA-256/SHA-512 ve HEX/RGB/HSL. |
 | Genel | QR oluşturma ve görselden okuma, barkod, güvenli şifre, ZIP oluşturma ve açma, birim dönüştürme ve dosya checksum. |
 | Ses ve video | Ses dönüştürme ve kırpma, video dönüştürme, kırpma ve sıkıştırma, videodan ses, GIF ve PNG kare çıkarma. |
 
 Katalogda anahtar sözcüklerle arama yapılabilir. Cmd+K veya Ctrl+K komut paletini açar. Favoriler, son açılan araçlar, dil ve tema aynı tarayıcıda hatırlanır.
+
+Katalogda PDF → JPG ve JPG → PDF gibi yönlü aramalar kullanılabilir. Araçtan dönüşte arama, kategori ve kaydırma konumu oturum içinde korunur. Ortak medya panelinde en fazla 32 MiB boyutundaki uyumlu PDF ve raster görsel çıktıları başka bir araca aktarılabilir. Aktarım bellekte yapılır ve sayfa yenilendiğinde kaybolur.
+
+Dosya paylaşabilen tarayıcılarda **Paylaş** sistem menüsünü açar. Dosyanın hangi uygulamaya aktarılacağını kullanıcı seçer. iPhone simülatör prototipini [Xcode projesi](ios/Functional.xcodeproj) ile çalıştırabilirsiniz. Mağaza paketleri henüz hazır değildir. [Mobil mimari ve yayın planı](MOBILE.md) teknoloji karşılaştırmasını, cihaz testlerini ve mağaza adımlarını kapsar.
 
 ## Yerelde çalıştırma
 
@@ -68,15 +72,15 @@ Dosya içeriği, adları ve dönüşüm geçmişi cihazda kalır. Tarayıcı kay
 
 PWA için HTTPS veya yerel güvenli adres gerekir. Geliştirme sunucusu Service Worker kaydetmez. Yerel PWA denemesinde `npm run build` ve `npm run preview` kullanın. Desteklenen tarayıcılarda **Uygulamayı kur** seçeneği veya tarayıcı menüsündeki kurulum/ana ekrana ekleme seçeneği kullanılabilir.
 
-İlk çevrim içi açılış uygulama kabuğunu önbelleğe alır. Kategori, arama, favori ve geçmiş bundan sonra çevrim dışı açılabilir. **Bütün araçların işlem motoru yerel çalışır.** Belirli bir aracı çevrim dışı kullanmadan önce çevrim içi açıp temsilî bir işlem yapın. Bu işlem hangi kaynakların yükleneceğini belirler. Örneğin ilk HEIC, RemoveBG, PDF görselleştirme veya FFmpeg işlemi ek çalışma zamanı dosyalarını indirir. PDF.js farklı CMap, standart yazı tipi veya görüntü kodeği kullanan belgelerde ek kaynaklara ihtiyaç duyabilir. Masaüstü sürüm bilgisi ve GitHub Releases kurulum dosyaları internet bağlantısı gerektirir.
+İlk çevrim içi açılış uygulama kabuğunu önbelleğe alır. Kategori, arama, favori ve geçmiş bundan sonra çevrim dışı açılabilir. **Bütün araçların işlem motoru yerel çalışır.** Tüm araçlar için ana sayfadan **Çevrim dışı kullanım** bağlantısını açıp **Çevrim dışı kullanıma hazırla** düğmesine basın. Yaklaşık 60 MB indirme tamamlandığında başarı mesajını bekleyin. Güncellemeden veya önbellek temizliğinden sonra tekrarlayın. Yalnızca ihtiyaç duyduğunuz kaynakları indirmek için ilgili aracı çevrim içi açıp temsilî bir işlem yapabilirsiniz. Bu işlem hangi kaynakların yükleneceğini belirler. Örneğin ilk HEIC, RemoveBG, PDF görselleştirme veya FFmpeg işlemi ek çalışma zamanı dosyalarını indirir. PDF.js farklı CMap, standart yazı tipi veya görüntü kodeği kullanan belgelerde ek kaynaklara ihtiyaç duyabilir. Masaüstü sürüm bilgisi ve GitHub Releases kurulum dosyaları internet bağlantısı gerektirir.
 
 **Gizlilik ve depolama** sayfası uygulamanın önbellek boyutunu gösterir ve önbelleği temizleyebilir. Tarayıcı depolama sınırı veya temizliği çevrim dışı kaynakları kaldırabilir. Uygulamayı yeniden çevrim içi açmak kabuğu hazırlar. Yeni sürüm hazır olduğunda uygulama güncelleme düğmesi gösterir. Güncelleme sayfayı yeniler. Sürüm değişince önceki önbellek kaldırılır, isteğe bağlı kaynaklar yeniden gerektiğinde alınır.
 
 ## Gizlilik ve dosya sınırları
 
-İşlem girdileri ve sonuçları çalışma belleğinde kalır. Dosya içeriği, adları, metin veya JWT sunucuya gönderilmez ya da kalıcı depolamaya yazılmaz. Tarayıcı, arayüz tercihlerini ve araç kimliklerini yerel depoda tutar. Service Worker yalnızca derleme sırasında listelenen aynı kökenli uygulama kaynaklarını önbelleğe alır. Hesap, analiz, reklam veya harici işlem API’si kullanımı yoktur. Masaüstü kurulum bağlantıları GitHub Releases üzerinden açılır.
+İşlem girdileri ve sonuçları çalışma belleğinde kalır. Dosya içeriği, adları ve metin sunucuya gönderilmez ya da kalıcı depolamaya yazılmaz. Tarayıcı, arayüz tercihlerini ve araç kimliklerini yerel depoda tutar. Service Worker yalnızca derleme sırasında listelenen aynı kökenli uygulama kaynaklarını önbelleğe alır. Hesap, analiz, reklam veya harici işlem API’si kullanımı yoktur. Masaüstü kurulum bağlantıları GitHub Releases üzerinden açılır.
 
-SVG ve Markdown önizlemelerinde içerik temizlenir. ZIP, çözülmüş içerik boyutu ve dosya sayısı sınırlarına tabidir. Düzenli ifade işlemleri süre sınırı olan bir Worker’da çalışır. Şifre üreteci Web Crypto kullanır. JWT aracı başlık ve yük alanlarını çözümler. İmza doğrulaması yapmaz.
+SVG ve Markdown önizlemelerinde içerik temizlenir. ZIP, çözülmüş içerik boyutu ve dosya sayısı sınırlarına tabidir. Düzenli ifade işlemleri süre sınırı olan bir Worker’da çalışır. Şifre üreteci Web Crypto kullanır.
 
 Yeni görsel ve PDF araçları dosya ve toplam çıktı boyutuna, görseller piksel sayısına, PDF araçları işleme göre sayfa sayısına sınır uygular. Şifreli PDF desteklenmez. PDF metin çıkarma mevcut metin katmanıyla çalışır, OCR içermez. Raster PDF sıkıştırma seçilebilir metin ve bağlantıları kaybettirebilir. Yapısal sıkıştırma görsel kaliteyi korur ve dosya boyutundaki azalma belgeye bağlıdır. Rasterden SVG'ye dönüşüm raster veriyi SVG içine gömer. Vektör izleme yapılmaz.
 

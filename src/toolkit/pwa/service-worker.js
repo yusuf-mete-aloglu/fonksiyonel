@@ -81,3 +81,35 @@ self.addEventListener('fetch', (event) => {
   }
   if (!request.headers.has('range') && allowlist.has(request.url)) event.respondWith(cacheAsset(request));
 });
+
+// Only immutable app resources from the current build are eligible.
+async function prepareOffline(port) {
+  const cache = await caches.open(cacheName);
+  const urls = [...allowlist];
+  let completed = 0;
+  async function download() {
+    while (urls.length) {
+      const url = urls.pop();
+      const stored = await cache.match(url, { ignoreVary: true });
+      if (!stored) {
+        const response = await fetch(url);
+        if (!storable(response)) throw new Error('Unavailable asset');
+        await cache.put(url, response);
+      }
+      port.postMessage({ completed: ++completed, total: allowlist.size });
+    }
+  }
+  const results = await Promise.allSettled([download(), download(), download()]);
+  if (results.some(result => result.status === 'rejected')) throw new Error('Incomplete cache');
+  const keys = new Set((await cache.keys()).map(request => request.url));
+  if (urls.length || [...allowlist].some(url => !keys.has(url))) throw new Error('Missing asset');
+}
+
+self.addEventListener('message', event => {
+  const port = event.ports[0];
+  if (event.data !== 'PREPARE_OFFLINE' || !port) return;
+  event.waitUntil(prepareOffline(port).then(
+    () => port.postMessage({ done: true }),
+    () => port.postMessage({ failed: true }),
+  ));
+});

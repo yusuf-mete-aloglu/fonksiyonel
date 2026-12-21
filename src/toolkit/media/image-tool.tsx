@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { canEncode, encodeCanvas } from '../../conversion/canvas-image';
+import { imageTypes } from '../../platform';
 import FileTool from './file-tool';
 import { canvasFromFile, makeCanvas, svgMaxBytes, toDataURL, wrapIco } from './image-codecs';
 import { language, nameWithSuffix, numberField, numberValue, qualityField, runBatch } from './shared';
@@ -171,7 +172,7 @@ export default function ImageTool({ id, lang }: { id: string; lang: Language }) 
   const fields = (formats[id] ?? []).map((field) => webpAvailable || field.id !== 'format' ? field
     : { ...field, choices: field.choices?.filter(([value]) => value !== 'webp') });
   const operation: Operation = {
-    accept: '.png,.jpg,.jpeg,.jpe,.webp,.heic,.heif,.svg',
+    accept: imageTypes + ',.svg,image/svg+xml',
     maxFileMiB: 32,
     multiple: true,
     fields,
@@ -182,5 +183,5 @@ export default function ImageTool({ id, lang }: { id: string; lang: Language }) 
         : imageHelp,
     run: (job) => runBatch(job, (file) => id === 'image-metadata' ? metadata(job, file) : transform(id, job, file)),
   };
-  return <FileTool operation={operation} lang={lang} />;
+  return <FileTool toolId={id} operation={operation} lang={lang} />;
 }

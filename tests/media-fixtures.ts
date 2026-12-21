@@ -37,8 +37,8 @@ export async function samplePdf(label: string) {
 }
 
 export async function submit(page: Page, files: Array<{ name: string; mimeType: string; buffer: Buffer }>) {
-  await page.locator('.file-workbench input[type=file]').setInputFiles(files);
-  await page.getByRole('button', { name: 'Process', exact: true }).click();
+  await page.locator('.file-workbench .file-drop input[type=file]').setInputFiles(files);
+  await page.locator('.file-workbench button[type=submit]').click();
 }
 
 export async function output(page: Page, index = 0) {

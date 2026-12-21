@@ -1,12 +1,16 @@
-import { ArrowLeft, ArrowUpRight, Boxes, Braces, Check, ChevronRight, FileImage, FileText, History, Image, LayoutGrid, Monitor, Moon, Search, ShieldCheck, Star, Sun, Type, Video, Wifi, WifiOff, X } from 'lucide-react';
-import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowUpRight, Boxes, Braces, Check, ChevronRight, Home, Settings, FileText, History, Image, LayoutGrid, Monitor, Moon, Search, ShieldCheck, Star, Sun, Type, Video, WifiOff, X } from 'lucide-react';
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Downloads } from '../../components/downloads';
-import { desktop } from '../../platform';
+import { packaged } from '../../platform';
+import { FileTransfer, type Transfer } from '../media/transfer';
 import Controls from '../pwa/Controls';
+import { pwaSupported } from '../pwa/runtime';
 import { categoryNames, findTools, t, toolHref } from './content';
-import { tools } from './registry';
+import { EditorSession } from './editor';
+import { editorFor, modes, tools } from './registry';
 import type { Category, Language, Tool } from './content';
+import { toolIcons } from './icons';
 import './styles.css';
 
 const Legacy = lazy(() => import('../../app').then(({ App }) => ({ default: App })));
@@ -38,7 +42,7 @@ function readPreference(key: string): unknown {
 
 function storedIds(key: string): string[] {
   const value = readPreference(key);
-  return Array.isArray(value) ? [...new Set(value.filter((id) => typeof id === 'string' && toolsById.has(id)))] : [];
+  return Array.isArray(value) ? [...new Set(value.map(id => editorFor.get(id) ?? id).filter((id) => typeof id === 'string' && toolsById.has(id)))] : [];
 }
 
 function store(key: string, value: string | string[], defaultValue?: string) {
@@ -58,17 +62,26 @@ function currentRoute() {
   }
   if (hash === '#/privacy') return 'privacy';
   if (hash === '#donustur') return 'image-convert';
-  if (hash === '#indir') return desktop ? 'home' : 'downloads';
+  if (hash === '#indir') return packaged ? 'home' : 'downloads';
   return hash.startsWith('#/tool/') ? hash.slice('#/tool/'.length) : 'missing';
 }
 
 function cacheNote(tool: Tool, lang: Language): string {
-  if (desktop) return t(lang, ['Çevrim dışı çalışır', 'Works offline']);
-  if (tool.id === 'remove-bg') return t(lang, ['Model ve işlem kaynakları önbelleğe alındıktan sonra çevrim dışı', 'Offline after caching the model and runtime']);
+  if (import.meta.env.MODE === 'ios') return t(lang, ['Kaynaklar uygulamaya dahil. İşlem bitene kadar uygulamayı açık tut.', 'Resources are bundled. Keep the app open while processing.']);
+  if (packaged) return t(lang, ['Çevrim dışı çalışır', 'Works offline']);
+  if (tool.category === 'media') return t(lang, ['Önbellekte yoksa FFmpeg indirilir. İşlem bitene kadar uygulamayı açık tut.', 'FFmpeg downloads if not cached. Keep the app open until processing finishes.']);
+  if (tool.id === 'remove-bg') return t(lang, ['Önbellekte yoksa model indirilir. Çevrim dışı kullanım için model ve çalışma zamanı önbellekte olmalı.', 'The model downloads if not cached. Offline use requires the cached model and runtime.']);
   return t(lang, ['Gerekli kaynaklar önbelleğe alındıktan sonra çevrim dışı', 'Offline after caching the required assets']);
 }
 
+type Filter = Category | 'all' | 'favorites';
+type Catalog = { query: string; category: Filter };
+
 export function Toolkit() {
+  const [pending, send] = useState<Transfer>();
+  const [catalog, setCatalog] = useState<Catalog>({ query: '', category: 'all' });
+  const catalogScroll = useRef(0);
+  const lastLink = useRef<string | null>(null);
   const [lang, setLang] = useState<Language>(() => readPreference('language') === 'tr' ? 'tr' : 'en');
   const [theme, setTheme] = useState<Theme>(() => {
     const value = readPreference('theme');
@@ -83,18 +96,38 @@ export function Toolkit() {
   const [notice, setNotice] = useState('');
   const main = useRef<HTMLElement>(null);
   const themeControl = useRef<HTMLDivElement>(null);
-  const tool = toolsById.get(route);
+  const tool = toolsById.get(editorFor.get(route) ?? route);
+  const choices = tool && modes.get(tool.id);
+  const operation = choices?.find(item => item.id === route) ?? tool;
   const ThemeIcon = themeIcons[theme];
   const shortcutIsMac = /Mac|iPhone|iPad/.test(navigator.platform);
   const l = (tr: string, en: string) => t(lang, [tr, en]);
 
+  useLayoutEffect(() => {
+    if (route !== 'home') {
+      window.scrollTo(0, 0);
+      return;
+    }
+    window.scrollTo(0, catalogScroll.current);
+    const remember = () => { catalogScroll.current = window.scrollY; };
+    window.addEventListener('scroll', remember);
+    return () => window.removeEventListener('scroll', remember);
+  }, [route]);
   useEffect(() => {
+    const restoration = history.scrollRestoration;
+    history.scrollRestoration = 'manual';
     function onRoute() {
-      setRoute(currentRoute());
+      const next = currentRoute();
+      send(value => value?.target === next ? value : undefined);
+      setRoute(next);
       setPalette(false);
       setNotice('');
-      window.scrollTo(0, 0);
-      requestAnimationFrame(() => main.current?.focus({ preventScroll: true }));
+      setThemeMenu(false);
+      requestAnimationFrame(() => {
+        const link = next === 'home' && lastLink.current
+          ? main.current?.querySelector<HTMLAnchorElement>(lastLink.current) : null;
+        (link ?? main.current)?.focus({ preventScroll: true });
+      });
     }
     function onOnline() { setOnline(navigator.onLine); }
     function onShortcut(event: KeyboardEvent) {
@@ -107,11 +140,14 @@ export function Toolkit() {
       if (event.target instanceof Node && !themeControl.current?.contains(event.target)) setThemeMenu(false);
     }
     window.addEventListener('hashchange', onRoute);
-    window.addEventListener('online', onOnline);
-    window.addEventListener('offline', onOnline);
+    if (!packaged) {
+      window.addEventListener('online', onOnline);
+      window.addEventListener('offline', onOnline);
+    }
     window.addEventListener('keydown', onShortcut);
     window.addEventListener('pointerdown', closeTheme);
     return () => {
+      history.scrollRestoration = restoration;
       window.removeEventListener('hashchange', onRoute);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOnline);
@@ -188,89 +224,116 @@ export function Toolkit() {
                 })}
               </div>}
             </div>
+            <a className="kit-icon-button kit-settings-link" href="#/privacy" aria-label={l('Gizlilik ve depolama', 'Privacy and storage')} title={l('Ayarlar', 'Settings')}>
+              <Settings size={18} aria-hidden="true" />
+            </a>
           </nav>
         </div>
+        {!packaged && !online && <p className="kit-width kit-offline" role="status">
+          <WifiOff size={16} aria-hidden="true" />{l('Çevrim dışı', 'Offline')}
+        </p>}
       </header>
       {route !== 'privacy' && <Controls lang={lang} compact />}
-      <main className={`kit-width kit-main ${tool?.group === 'legacy' || route === 'downloads' ? 'kit-main-legacy' : ''}`} id="kit-main" tabIndex={-1} ref={main}>
-        {route === 'home' ? <Directory lang={lang} favorites={favorites} toggleFavorite={toggleFavorite} recents={recents} /> : (
+      <main className={`kit-width kit-main ${tool?.group === 'legacy' || route === 'downloads' ? 'kit-main-legacy' : ''}`} id="kit-main" tabIndex={-1} ref={main} onClickCapture={event => {
+        if (route !== 'home' || !(event.target instanceof Element)) return;
+        const link = event.target.closest('a');
+        lastLink.current = link?.closest('.kit-card') ? (link.closest('.kit-featured') ? '.kit-featured' : 'section[aria-labelledby="kit-catalog-title"]') + ' a[href="' + link.hash + '"]' : null;
+      }}>
+        {route === 'home' ? <Directory catalog={catalog} setCatalog={setCatalog} lang={lang} favorites={favorites} toggleFavorite={toggleFavorite} recents={recents} /> : (
           <>
             <div className="kit-breadcrumb"><a href="#/"><ArrowLeft size={15} aria-hidden="true" />{l('Tüm araçlar', 'All tools')}</a>{tool && <><ChevronRight size={12} aria-hidden="true" /><span>{t(lang, categoryNames[tool.category])}</span></>}</div>
             {route === 'privacy' ? (
               <section className="kit-prose">
                 <h1>{l('Gizlilik ve depolama', 'Privacy and storage')}</h1>
                 <p>{l('Araçlar girdiğiniz metni ve seçtiğiniz dosyaları cihazınızda işler. Functional dosyalarınızı veya işlem sonuçlarınızı bir sunucuya göndermez ve kalıcı olarak saklamaz. Hesap, analiz veya reklam takibi kullanılmaz.', 'Tools process the text you enter and files you select on your device. Functional does not send files or results to a server or store them persistently. The app uses no accounts, analytics, or ad tracking.')}</p>
-                <p>{desktop
+                <p>{packaged
                   ? l('Uygulama dilinizi, temanızı, favorilerinizi ve son açtığınız araçların adlarını cihazınızda saklar. İşlem kütüphaneleri ve arka plan kaldırma modeli uygulamayla birlikte gelir.', 'The app stores your language, theme, favorites, and recently opened tool names on your device. Processing libraries and the background removal model come with the app.')
                   : l('Tarayıcı dilinizi, temanızı, favorilerinizi ve son açtığınız araçların adlarını saklar. Çevrim dışı kullanım için uygulama kaynakları, işlem kütüphaneleri ve arka plan kaldırma modeli önbelleğe alınabilir. Uygulama kaynakları ile masaüstü indirme bağlantıları barındırma hizmetinden alınır.', 'Your browser stores your language, theme, favorites, and recently opened tool names. The app can cache resources, processing libraries, and the background removal model for offline use. App resources and desktop download links come from the hosting service.')}</p>
+                <Controls lang={lang} />
+                <div className="kit-setting">
+                  <label>{l('Dil', 'Language')} <select className="kit-button" value={lang} onChange={event => setLang(event.target.value as Language)}>
+                    <option value="tr">Türkçe</option><option value="en">English</option>
+                  </select></label>
+                  <label>{l('Tema', 'Theme')} <select className="kit-button" value={theme} onChange={event => setTheme(event.target.value as Theme)}>
+                    {(Object.keys(themeNames) as Theme[]).map(key => <option key={key} value={key}>{t(lang, themeNames[key])}</option>)}
+                  </select></label>
+                </div>
                 <div className="kit-setting"><div><h2>{l('Yerel tercihler', 'Local preferences')}</h2><p>{l('Dil, tema, favoriler ve geçmiş.', 'Language, theme, favorites, and history.')}</p></div><button type="button" className="kit-button" onClick={clearPreferences}>{l('Tercihleri temizle', 'Clear preferences')}</button></div>
                 {notice && <p role="status">{notice}</p>}
-                <Controls lang={lang} />
                 {import.meta.env.PROD && <p><a className="kit-source-link" href={`${import.meta.env.BASE_URL}licenses/THIRD_PARTY_NOTICES.md`}>{l('Üçüncü taraf lisans ve kaynak bilgileri', 'Third-party licenses and source information')}</a></p>}
               </section>
             ) : (tool || route === 'downloads') ? (
               <>
                 {tool && <div className="kit-tool-heading">
-                  <div><h1>{t(lang, tool.name)}</h1><p>{t(lang, tool.description)}</p></div>
+                  <div>{choices && <strong className="kit-editor-name">{t(lang, tool.name)}</strong>}
+                    <h1>{t(lang, operation!.name)}</h1><p>{t(lang, operation!.description)}</p></div>
                   <FavoriteButton lang={lang} tool={tool} selected={favorites.includes(tool.id)} toggleFavorite={toggleFavorite} />
                 </div>}
                 {tool && <p className="kit-tool-offline"><ShieldCheck size={16} aria-hidden="true" />{cacheNote(tool, lang)}</p>}
+                {choices && <nav className="kit-modes" aria-label={t(lang, tool!.name)}>
+                  {choices.map(item => <a key={item.id} className="kit-button" href={toolHref(item.id)}
+                    aria-current={item.id === route ? 'page' : undefined}>{t(lang, item.name)}</a>)}
+                </nav>}
+                <EditorSession key={tool?.id ?? route}>
                 <ToolBoundary key={route} message={l('Araç yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin.', 'The tool could not load. Check your connection and try again.')} reload={l('Sayfayı yenile', 'Reload page')}>
                   <Suspense fallback={<p className="kit-loading" role="status">{l('Araç yükleniyor…', 'Loading tool…')}</p>}>
-                    {tool?.group === 'util' ? <div className="kit-workspace"><Util key={tool.id} id={tool.id} lang={lang} /></div> : tool?.group === 'media' ? <div className="kit-workspace"><Media key={tool.id} id={tool.id} lang={lang} /></div> : <Legacy lang={lang} embedded removeBackgroundDefault={tool?.id === 'remove-bg'} />}
+                    {tool?.group === 'util' ? <div className="kit-workspace"><Util key={route} id={route} lang={lang} /></div> : tool?.group === 'media' ? <div className="kit-workspace"><FileTransfer.Provider value={{ pending, send }}><Media key={route} id={route} lang={lang} /></FileTransfer.Provider></div> : <Legacy lang={lang} embedded removeBackgroundDefault={tool?.id === 'remove-bg'} />}
                   </Suspense>
                 </ToolBoundary>
+                </EditorSession>
+                {tool && <section className="kit-recents">
+                  <h2>{l('İlgili araçlar', 'Related tools')}</h2>
+                  <div>{tools.filter(item => item.category === tool.category && item !== tool)
+                    .sort((a, b) => Number(b.id.split('-')[0] === tool.id.split('-')[0]) - Number(a.id.split('-')[0] === tool.id.split('-')[0]))
+                    .slice(0, 3).map(item => <a key={item.id} href={toolHref(item.id)}>{t(lang, item.name)}<ArrowUpRight size={14} aria-hidden="true" /></a>)}</div>
+                </section>}
               </>
             ) : <div className="kit-prose"><h1>{l('Araç bulunamadı', 'Tool not found')}</h1><p>{l('Bu adres için bir araç yok.', 'There is no tool at this address.')}</p><a className="kit-button" href="#/">{l('Araç listesine dön', 'Back to all tools')}</a></div>}
           </>
         )}
       </main>
-      <footer className="kit-footer"><div className="kit-width kit-footer-inner">
-        <span className="kit-footer-status" role="status">{online ? <Wifi size={15} aria-hidden="true" /> : <WifiOff size={15} aria-hidden="true" />}{online ? l('Çevrim içi', 'Online') : l('Çevrim dışı', 'Offline')}</span>
-        <nav aria-label={l('Yardım bağlantıları', 'Help links')}><a href="#/privacy"><ShieldCheck size={16} aria-hidden="true" />{l('Gizlilik ve depolama', 'Privacy and storage')}</a>{!desktop && <a href="#indir">{l('Masaüstü uygulaması', 'Desktop app')}<ArrowUpRight size={14} aria-hidden="true" /></a>}</nav>
-      </div></footer>
-      {palette && <Palette lang={lang} close={() => setPalette(false)} />}
+      {palette && <Palette favorites={favorites} recents={recents} lang={lang} close={() => setPalette(false)} />}
     </div>
   );
 }
 
-function Directory({ lang, favorites, toggleFavorite, recents }: { lang: Language; favorites: string[]; toggleFavorite: (id: string) => void; recents: string[] }) {
-  const [category, setCategory] = useState<Category | 'all' | 'favorites'>('all');
-  const [query, setQuery] = useState('');
+function Directory({ catalog, setCatalog, lang, favorites, toggleFavorite, recents }: { catalog: Catalog; setCatalog: (state: Catalog) => void; lang: Language; favorites: string[]; toggleFavorite: (id: string) => void; recents: string[] }) {
+  const { category, query } = catalog;
+  const setCategory = (category: Filter) => setCatalog({ category, query });
+  const setQuery = (query: string) => setCatalog({ category, query });
+  function jump(category: Filter, filters = false) {
+    setCatalog({ category, query: '' });
+    requestAnimationFrame(() => {
+      if (filters) document.querySelector<HTMLElement>('.kit-filters button')?.focus();
+      window.scrollTo(0, filters ? document.querySelector('.kit-filters')!.getBoundingClientRect().top + window.scrollY - 12 : 0);
+    });
+  }
   const search = useRef<HTMLInputElement>(null);
   const l = (tr: string, en: string) => t(lang, [tr, en]);
   const matched = useMemo(() => findTools(tools, query), [query]);
   const filtered = matched.filter((tool) => category === 'all' || tool.category === category || (category === 'favorites' && favorites.includes(tool.id)));
   const searching = query.trim().length > 0;
   const showFeatured = !searching && category === 'all';
+  if (showFeatured) filtered.sort((a, b) => Number(featured.includes(a.id)) - Number(featured.includes(b.id)));
   const catalogTitle = category === 'favorites' ? l('Favoriler', 'Favorites') : category === 'all' ? l('Tüm araçlar', 'All tools') : t(lang, categoryNames[category]);
 
   return (
     <>
       <section className="kit-intro" aria-labelledby="kit-intro-title">
         <div className="kit-intro-content">
-          <h1 id="kit-intro-title">{l('Tüm araçların', 'Everyday tools.')}<br /><em>{l('elinin altında.', 'Right here.')}</em></h1>
-          <p>{desktop
-            ? l('Görselleri, PDF’leri, metinleri ve daha fazlasını cihazında işle.', 'Work with images, PDFs, text, and more on your device.')
-            : l('Görselleri, PDF’leri, metinleri ve daha fazlasını tarayıcında işle. Dosyaların cihazında kalır.', 'Work with images, PDFs, text, and more in your browser. Your files stay on your device.')}</p>
+          <h1 id="kit-intro-title">{l('Bugün ne yapmak istiyorsun?', 'What would you like to do?')}</h1>
+          <p><ShieldCheck size={17} aria-hidden="true" /><span>
+            {l('Dosyaların cihazında kalır.', 'Your files stay on your device.')} {' '}
+            {pwaSupported ? <a className="kit-source-link" href="#/privacy">{l('Çevrim dışı kullanım', 'Offline setup')}</a>
+              : packaged && l('İnternet gerekmez.', 'No internet required.')}
+          </span></p>
           <div className="kit-search" role="search">
             <Search size={21} aria-hidden="true" />
             <input ref={search} type="search" placeholder={l('Araç ara (ör. PDF, QR, PNG)', 'Find a tool (e.g. PDF, QR, PNG)')} aria-label={l('Katalogda araç ara', 'Search the tool catalog')} value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
             {query && <button type="button" className="kit-icon-button" onClick={() => { setQuery(''); search.current?.focus(); }} aria-label={l('Aramayı temizle', 'Clear search')}><X size={17} aria-hidden="true" /></button>}
           </div>
         </div>
-        <div className="kit-illustration" aria-hidden="true">
-          <div className="kit-orbit" />
-          <div className="kit-orbit kit-orbit-inner" />
-          <div className="kit-illustration-center"><BrandGlyph size={59} /></div>
-          <div className="kit-illustration-icon kit-illustration-image"><FileImage size={27} strokeWidth={1.5} /></div>
-          <div className="kit-illustration-icon kit-illustration-code"><Braces size={27} strokeWidth={1.5} /></div>
-          <div className="kit-illustration-icon kit-illustration-pdf"><FileText size={26} strokeWidth={1.5} /></div>
-          <i className="kit-illustration-node kit-illustration-node-one" /><i className="kit-illustration-node kit-illustration-node-two" />
-          <i className="kit-illustration-node kit-illustration-node-three" />
-        </div>
       </section>
-      {!desktop && <Downloads lang={lang} compact />}
       <div className="kit-filters" role="group" aria-label={l('Araç kategorileri', 'Tool categories')}>
         <button type="button" aria-pressed={category === 'all'} onClick={() => setCategory('all')}><LayoutGrid size={16} aria-hidden="true" />{l('Tümü', 'All')}</button>
         {categories.map((name) => {
@@ -286,17 +349,24 @@ function Directory({ lang, favorites, toggleFavorite, recents }: { lang: Languag
             const tool = toolsById.get(id);
             return tool ? <ToolCard key={id} lang={lang} tool={tool} selected={favorites.includes(id)} toggleFavorite={toggleFavorite} /> : [];
           })}</div>
-          {recents.length > 0 && <section className="kit-recents"><h2><History size={17} aria-hidden="true" />{l('Son kullanılanlar', 'Recently used')}</h2>
-            <div>{recents.map((id) => <a key={id} href={toolHref(id)}>{t(lang, toolsById.get(id)!.name)}<ArrowUpRight size={13} aria-hidden="true" /></a>)}</div>
-          </section>}
         </div>
       )}
+      {!searching && recents.length > 0 && <section className="kit-recents"><h2><History size={17} aria-hidden="true" />{l('Son kullanılanlar', 'Recently used')}</h2>
+            <div>{recents.map((id) => <a key={id} href={toolHref(id)}>{t(lang, toolsById.get(id)!.name)}<ArrowUpRight size={13} aria-hidden="true" /></a>)}</div>
+          </section>}
       <section className="kit-directory-section" aria-labelledby="kit-catalog-title">
         <div className="kit-section-heading"><h2 id="kit-catalog-title">{catalogTitle}</h2><span className="kit-tool-count" aria-live="polite">{filtered.length} {l('araç', filtered.length === 1 ? 'tool' : 'tools')}</span></div>
         {filtered.length ? <div className="kit-grid">{filtered.map((tool) => <ToolCard key={tool.id} lang={lang} tool={tool} selected={favorites.includes(tool.id)} toggleFavorite={toggleFavorite} />)}</div> : (
-          <div className="kit-empty"><Search size={24} aria-hidden="true" /><p>{category === 'favorites' && !searching ? l('Henüz favori aracın yok. Bir aracın yıldızına basarak ekleyebilirsin.', 'No favorites yet. Select the star on a tool to save it.') : l('Bu aramaya uyan araç bulunamadı.', 'No tools match your search.')}</p></div>
+          <div className="kit-empty"><Search size={24} aria-hidden="true" /><p>{category === 'favorites' && !searching ? l('Henüz favori aracın yok. Bir aracın yıldızına basarak ekleyebilirsin.', 'No favorites yet. Select the star on a tool to save it.') : l('Bu aramaya uyan araç bulunamadı.', 'No tools match your search.')}</p><button className="kit-button" onClick={() => jump('all')}>{l('Tüm araçları göster', 'Show all tools')}</button></div>
         )}
       </section>
+      {!packaged && <Downloads lang={lang} compact />}
+      <nav className="kit-dock" aria-label={l('Hızlı erişim', 'Quick access')}>
+        <button onClick={() => jump('all')} aria-pressed={category === 'all'}><Home />{l('Ana sayfa', 'Home')}</button>
+        <button onClick={() => jump('all', true)}><LayoutGrid />{l('Kategoriler', 'Categories')}</button>
+        <button onClick={() => jump('favorites')} aria-pressed={category === 'favorites'}><Star />{l('Favoriler', 'Favorites')}</button>
+        <a href="#/privacy"><Settings />{l('Ayarlar', 'Settings')}</a>
+      </nav>
     </>
   );
 }
@@ -310,7 +380,7 @@ function FavoriteButton({ lang, tool, selected, toggleFavorite }: FavoriteProps)
 
 function ToolCard(props: FavoriteProps) {
   const { lang, tool } = props;
-  const Icon = tool.id === 'remove-bg' ? FileImage : icons[tool.category];
+  const Icon = toolIcons[tool.id] ?? icons[tool.category];
   return (
     <article className="kit-card" data-category={tool.category}>
       <div className="kit-card-top"><span className="kit-card-icon"><Icon size={21} strokeWidth={1.8} aria-hidden="true" /></span><FavoriteButton {...props} /></div>
@@ -321,12 +391,13 @@ function ToolCard(props: FavoriteProps) {
   );
 }
 
-function Palette({ lang, close }: { lang: Language; close: () => void }) {
+function Palette({ favorites, recents, lang, close }: { favorites: string[]; recents: string[]; lang: Language; close: () => void }) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const matches = useMemo(() => findTools(tools, query).slice(0, 9), [query]);
+  const matches = useMemo(() => query.trim() ? findTools(tools, query).slice(0, 9)
+    : [...new Set([...favorites, ...recents, ...toolsById.keys()])].slice(0, 9).map(id => toolsById.get(id)!), [query, favorites, recents]);
   const l = (tr: string, en: string) => t(lang, [tr, en]);
   useEffect(() => {
     const element = dialog.current;
@@ -352,7 +423,7 @@ function Palette({ lang, close }: { lang: Language; close: () => void }) {
           <button className="kit-icon-button" type="button" onClick={close} aria-label={l('Kapat', 'Close')}><X size={19} aria-hidden="true" /></button></div>
         <ul id="kit-palette-list" role="listbox" aria-label={l('Araç sonuçları', 'Tool results')}>
           {matches.map((tool, index) => {
-            const Icon = icons[tool.category];
+            const Icon = toolIcons[tool.id] ?? icons[tool.category];
             return <li key={tool.id} id={`kit-option-${index}`} role="option" aria-selected={index === active}><a tabIndex={-1} href={toolHref(tool.id)} onClick={close} onPointerMove={() => setActive(index)}><Icon size={17} aria-hidden="true" /><span>{t(lang, tool.name)}</span><small>{t(lang, categoryNames[tool.category])}</small></a></li>;
           })}
         </ul>

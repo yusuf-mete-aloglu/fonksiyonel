@@ -83,5 +83,5 @@ export default function AvTool({ id, lang }: { id: string; lang: Language }) {
       : ['Medya motoru ilk kullanımda yüklenir. Kodlayıcı ve kapsayıcı desteği dosyaya göre değişir.', 'The media engine loads on first use. Codec and container support depends on the file.'],
     run: (job) => run(id, job),
   };
-  return <FileTool operation={operation} lang={lang} />;
+  return <FileTool toolId={id} operation={operation} lang={lang} />;
 }

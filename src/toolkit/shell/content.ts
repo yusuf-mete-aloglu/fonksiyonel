@@ -56,7 +56,6 @@ const details: Record<string, readonly [descriptionTr: string, descriptionEn: st
   'sort-lines': ['Satırları seçtiğin sırada diz.', 'Arrange lines in the order you choose.', 'sort alphabetic alfabetik sıra'],
   'trim-text': ['Fazla boşlukları ve boş satırları ayıkla.', 'Remove extra spaces and blank lines.', 'trim whitespace clean'],
   'markdown-preview': ['Markdown metninin biçimlendirilmiş görünümünü incele.', 'Preview formatted Markdown text.', 'md render'],
-  'lorem-ipsum': ['Taslaklar için örnek metin üret.', 'Generate sample text for drafts.', 'dummy lorem placeholder örnek'],
   'json-format': ['JSON girintisini düzenle ve sözdizimini doğrula.', 'Indent JSON and validate its syntax.', 'prettify validate syntax beautify'],
   'json-yaml': ['JSON ile YAML arasında çift yönlü dönüşüm yap.', 'Convert between JSON and YAML both ways.', 'yml convert'],
   base64: ['Metni Base64’e kodla veya çöz.', 'Encode and decode Base64 text.', 'b64 utf8 encode decode'],
@@ -65,13 +64,8 @@ const details: Record<string, readonly [descriptionTr: string, descriptionEn: st
   'css-minify': ['CSS kodunu sıkıştır.', 'Minify CSS source.', 'minify compress küçült'],
   'js-minify': ['JavaScript kodunu küçült ve sıkıştır.', 'Minify JavaScript source.', 'minify compress küçült terser'],
   'regex-test': ['Düzenli ifadenin metindeki eşleşmelerini incele.', 'Inspect a regular expression’s matches within text.', 'regexp regular expression düzenli ifade pattern'],
-  uuid: ['Rastgele UUID değerleri üret.', 'Generate random UUID values.', 'guid identifier benzersiz kimlik'],
-  timestamp: ['Unix zaman damgasını tarih ve saate dönüştür.', 'Convert a Unix timestamp to a date and time.', 'epoch unix milliseconds tarih saat'],
   hash: ['Metnin SHA-256 veya SHA-512 özetini hesapla.', 'Calculate a SHA-256 or SHA-512 digest of text.', 'sha256 sha512 digest'],
   'color-convert': ['Renkleri HEX, RGB ve HSL biçimleri arasında dönüştür.', 'Convert colors between HEX, RGB, and HSL.', 'renk palet color colour'],
-  'css-gradient': ['Renk geçişini önizle ve CSS kodunu kopyala.', 'Preview a color gradient and copy its CSS.', 'linear radial renk geçiş'],
-  'box-shadow': ['Gölgeyi önizle ve CSS kodunu kopyala.', 'Preview a box shadow and copy its CSS.', 'shadow gölge'],
-  'jwt-view': ['Bir JWT’nin başlık ve yük alanlarını yerel olarak oku.', 'Read a JWT’s header and payload locally.', 'jwt token decode payload header'],
   'qr-create': ['Metinden veya bağlantıdan indirilebilir QR kod üret.', 'Create a downloadable QR code from text or a link.', 'qrcode karekod barkod link'],
   'qr-read': ['Görüntü dosyasındaki QR kodu çöz.', 'Decode a QR code from an image file.', 'qrcode karekod scan tara'],
   barcode: ['Yazdırılabilir bir barkod oluştur.', 'Generate a printable barcode.', 'barkod ean upc code128'],
@@ -118,7 +112,18 @@ function normalize(query: string): string {
 }
 
 export function findTools(tools: readonly Tool[], query: string): Tool[] {
-  const terms = normalize(query).trim().split(/\s+/).filter(Boolean);
+  const terms = normalize(query).replace(/(?:->|=>|→|➜|\bto\b)/g, ' ').trim().split(/\s+/).filter(Boolean);
+  const [from, to] = terms;
+  if (terms.length === 2) {
+    const image = /^(jpe?g|png|images?|gorsel|resim)$/;
+    const direction = from === 'pdf' && image.test(to) ? 'pdf-images'
+      : image.test(from) && to === 'pdf' ? 'pdf-from-images'
+      : /^(mp4|video|webm)$/.test(from) && /^(audio|ses|mp3)$/.test(to) ? 'video-audio'
+      : /^(mp4|video|webm)$/.test(from) && to === 'gif' ? 'video-gif'
+      : /^(heic|heif|jpe?g|png|webp)$/.test(from) && /^(jpe?g|png|webp)$/.test(to) ? 'image-convert'
+      : undefined;
+    if (direction) return tools.filter(tool => tool.id === direction);
+  }
   if (!terms.length) return [...tools];
   return tools.flatMap((tool) => {
     const name = normalize(`${tool.id} ${tool.name.join(' ')}`);

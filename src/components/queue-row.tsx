@@ -2,6 +2,7 @@ import { Check, Download, FileImage, LoaderCircle, RefreshCw, X } from 'lucide-r
 import { useEffect, useState } from 'react';
 import type { Conversion, ConversionOptions, SourceInfo } from '../conversion/types';
 import { png } from '../conversion/image-formats';
+import { ShareButton } from './file-download';
 import { outputName } from '../conversion/registry';
 import { desktop, saveOutput } from '../platform';
 import type { Language } from '../toolkit/shell/content';
@@ -139,6 +140,7 @@ export function QueueRow({ item, busy, onChange, onConvert, onRemove, lang = 'tr
             <Download size={16} aria-hidden="true" /> {exportState === 'saving' ? l('Kaydediliyor…', 'Saving…') : desktop ? l('Kaydet', 'Save') : l('İndir', 'Download')}
           </button>
         )}
+        {state.status === 'complete' && target && <ShareButton blob={state.output} name={outputName(file.name, removeBackground ? png : target.target, removeBackground)} lang={lang} />}
         {(state.status === 'ready' || state.status === 'failed') && (
           <button className="button quiet compact" type="button" disabled={busy}
             onClick={onConvert} aria-label={l(`${file.name} dosyasını ${state.status === 'failed' ? 'yeniden dene' : 'dönüştür'}`, `${state.status === 'failed' ? 'Retry' : 'Convert'} ${file.name}`)}>

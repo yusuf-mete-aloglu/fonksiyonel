@@ -7,68 +7,6 @@ import type { Result } from './ui'
 
 type Props = { id: string; lang: Language }
 
-export function CssGenerator({ id, lang }: Props) {
-  const t = (tr: string, en: string) => wording(lang, tr, en)
-  const gradient = id === 'css-gradient'
-  const job = useJob(lang)
-  const [color, setColor] = useState(gradient ? '#6de2ce' : '#14282c')
-  const [other, setOther] = useState('#3c67d9')
-  const [choice, setChoice] = useState('linear')
-  const [inset, setInset] = useState(false)
-  const [values, setValues] = useState(gradient ? ['135'] : ['0', '8', '24', '0', '30'])
-  const ranges = gradient
-    ? [[t('Açı (°)', 'Angle (°)'), 0, 360] as const]
-    : [
-      [t('Yatay kayma (px)', 'Horizontal offset (px)'), -100, 100], [t('Dikey kayma (px)', 'Vertical offset (px)'), -100, 100],
-      [t('Bulanıklık (px)', 'Blur (px)'), 0, 100], [t('Yayılma (px)', 'Spread (px)'), -100, 100],
-      [t('Opaklık (%)', 'Opacity (%)'), 0, 100],
-    ] as const
-  const changeValue = (index: number, value: string) => {
-    job.reset()
-    setValues((previous) => previous.map((item, position) => position === index ? value : item))
-  }
-
-  function execute(): Result {
-    if (gradient) {
-      const direction = choice === 'linear' ? `${boundedInteger(values[0], 0, 360)}deg` : 'circle'
-      const output = `${choice}-gradient(${direction}, ${color}, ${other})`
-      return { text: `background: ${output};`, color: output }
-    }
-    const [x, y, blur, spread, opacity] = ranges.map(([, min, max], index) => boundedInteger(values[index], min, max))
-    const alpha = Math.round(opacity * 255 / 100).toString(16).padStart(2, '0')
-    const output = `${inset ? 'inset ' : ''}${x}px ${y}px ${blur}px ${spread}px ${color}${alpha}`
-    return { text: `box-shadow: ${output};` }
-  }
-
-  const validNumericValues = values.every((value, index) => value !== '' && Number(value) >= ranges[index][1]
-    && Number(value) <= ranges[index][2])
-  const sampleShadow = !gradient && validNumericValues
-    ? `${inset ? 'inset ' : ''}${values.slice(0, 4).map((value) => `${Number(value)}px`).join(' ')} ${color}${Math.round(Number(values[4]) * 255 / 100).toString(16).padStart(2, '0')}`
-    : undefined
-
-  return <Workbench lang={lang} job={job} execute={execute} label={t('CSS oluştur', 'Generate CSS')}>
-    {gradient && <Choice label={t('Geçiş türü', 'Gradient type')} options={[[ 'linear', t('Doğrusal', 'Linear') ], [ 'radial', t('Dairesel', 'Radial') ]]}
-      value={choice} onChange={(value) => { job.reset(); setChoice(value) }} />}
-    <div className="util-columns">
-      <Field type="color" label={gradient ? t('Başlangıç rengi', 'Start color') : t('Gölge rengi', 'Shadow color')}
-        value={color} onChange={(event) => { job.reset(); setColor(event.target.value) }} />
-      {gradient && <Field type="color" label={t('Bitiş rengi', 'End color')} value={other}
-        onChange={(event) => { job.reset(); setOther(event.target.value) }} />}
-    </div>
-    <div className="util-columns">
-      {ranges.map(([label, min, max], index) => (choice !== 'radial' || !gradient) && <Field key={label} label={label}
-        type="number" min={min} max={max} step="1" value={values[index]} onChange={(event) => changeValue(index, event.target.value)} />)}
-    </div>
-    {!gradient && <>
-      <label className="util-check"><input type="checkbox" checked={inset} onChange={(event) => { job.reset(); setInset(event.target.checked) }} />
-        {t('İçe doğru', 'Inset')}</label>
-      <div className="util-shadow-preview" aria-label={t('Gölge önizlemesi', 'Shadow preview')}>
-        <div style={{ boxShadow: sampleShadow }} />
-      </div>
-    </>}
-  </Workbench>
-}
-
 const passwordGroups = [
   ['lower', 'Küçük harf', 'Lowercase letters'], ['upper', 'Büyük harf', 'Uppercase letters'],
   ['numbers', 'Rakamlar', 'Numbers'], ['symbols', 'Semboller', 'Symbols'],

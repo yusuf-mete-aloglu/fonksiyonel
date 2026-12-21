@@ -5,6 +5,8 @@ test('defaults to English and light and keeps explicitly selected preferences', 
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('./');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByRole('contentinfo')).toHaveCount(0);
+  await expect(page.getByText('Online', { exact: true })).toHaveCount(0);
   await expect(page.locator('.toolkit')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('.toolkit')).toHaveCSS('color-scheme', 'light');
 
@@ -163,14 +165,19 @@ test('keeps the static catalog hidden while the home app is loading', async ({ p
   await expect(page.locator('.static-catalog')).toHaveCount(0);
 });
 
-test('offers desktop installers with the current and previous release names', async ({ page }) => {
-  const releaseUrl = 'https://github.com/yusuf-mete-aloglu/fonksiyonel/releases/download/v0.4.0/';
-  const windows = releaseUrl + 'Functional-Windows-x64.exe';
-  const macos = releaseUrl + 'Fonksiyonel-macOS-universal.dmg';
-  await page.route('**/release.json?minute=*', (route) => route.fulfill({
-    json: { version: '0.4.0', windows, macos },
-  }));
-  await page.goto('./#indir');
-  await expect(page.getByRole('link', { name: 'Download for Windows (EXE)' })).toHaveAttribute('href', windows);
-  await expect(page.getByRole('link', { name: 'Download for macOS (DMG)' })).toHaveAttribute('href', macos);
+test.describe('release manifest fixture', () => {
+  // Keep the mocked manifest request under Playwright routing even after SW activation.
+  test.use({ serviceWorkers: 'block' });
+
+  test('offers desktop installers with the current and previous release names', async ({ page }) => {
+    const releaseUrl = 'https://github.com/yusuf-mete-aloglu/fonksiyonel/releases/download/v0.4.0/';
+    const windows = releaseUrl + 'Functional-Windows-x64.exe';
+    const macos = releaseUrl + 'Fonksiyonel-macOS-universal.dmg';
+    await page.route('**/release.json?minute=*', (route) => route.fulfill({
+      json: { version: '0.4.0', windows, macos },
+    }));
+    await page.goto('./#indir');
+    await expect(page.getByRole('link', { name: 'Download for Windows (EXE)' })).toHaveAttribute('href', windows);
+    await expect(page.getByRole('link', { name: 'Download for macOS (DMG)' })).toHaveAttribute('href', macos);
+  });
 });

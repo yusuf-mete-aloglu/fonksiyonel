@@ -84,7 +84,7 @@ export function Downloads({ lang = 'tr', compact = false }: { lang?: Language; c
       <a className="back-link" href="#donustur"><ChevronLeft size={17} aria-hidden="true" /> {l('Dönüştürücü', 'Converter')}</a>
       <section className="hero download-hero" aria-labelledby="download-title">
         <h1 id="download-title">{l('Masaüstü uygulaması', 'Desktop app')}</h1>
-        <p>{l('62 aracın tamamını Windows ve macOS uygulamasında kullanın.', 'Use all 62 tools in the Windows and macOS app.')}</p>
+        <p>{l('Windows ve macOS için masaüstü uygulamasını indir.', 'Download the desktop app for Windows and macOS.')}</p>
       </section>
       <div className="release-status" role="status">
         {state.status === 'loading' && l('Sürüm bilgisi alınıyor…', 'Loading release information…')}

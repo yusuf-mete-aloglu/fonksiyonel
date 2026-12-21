@@ -6,7 +6,7 @@ import { QueueRow } from './components/queue-row';
 import type { QueueItem } from './components/queue-row';
 import { MAX_QUEUE_BYTES } from './conversion/image-formats';
 import { analyzeFile, formatGroups, getTargets } from './conversion/registry';
-import { desktop } from './platform';
+import { desktop, imageTypes, selectedFiles } from './platform';
 import { t } from './toolkit/shell/content';
 import type { Language } from './toolkit/shell/content';
 
@@ -180,9 +180,8 @@ export function App({ lang = 'tr', embedded = false, removeBackgroundDefault = f
                 <div className="upload-icon"><Upload size={27} strokeWidth={1.8} aria-hidden="true" /></div>
                 <h2>{l('Dosyaları buraya bırakın', 'Drop files here')}</h2>
                 <p>{l('Birden fazla görseli aynı anda ekleyebilirsiniz.', 'You can add multiple images at once.')}</p>
-                <input ref={fileInput} type="file" multiple hidden onChange={(event) => {
-                  const selected = Array.from(event.currentTarget.files ?? []);
-                  event.currentTarget.value = '';
+                <input ref={fileInput} type="file" accept={imageTypes} multiple hidden onChange={(event) => {
+                  const selected = selectedFiles(event.currentTarget);
                   void addFiles(selected);
                 }} />
                 <button className="button primary pick" type="button" disabled={busy !== null}

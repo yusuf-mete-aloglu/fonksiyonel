@@ -1,4 +1,3 @@
-import { boundedInteger } from './shared'
 import type { Language } from './shared'
 
 export function textStats(input: string, lang: Language) {
@@ -41,16 +40,4 @@ export function cleanWhitespace(input: string, mode: string) {
   if (mode === 'all') return input.replace(/\s+/gu, ' ').trim()
   return input.split(/\r\n|\r|\n/u).map((line) => line.replace(/[^\S\r\n]+/gu, ' ').trim())
     .join('\n').trim().replace(/\n{3,}/gu, '\n\n')
-}
-
-const paragraphs = [
-  'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed posuere tempor est, ac consequat mauris euismod sit amet. Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas.',
-  'Donec at justo a lacus dignissim ultrices. Integer eu nibh et est feugiat elementum. Vivamus vitae mi ac leo venenatis semper. Aliquam erat volutpat. Morbi viverra neque quis vestibulum tincidunt.',
-  'Curabitur cursus rutrum mi, non congue orci efficitur sed. Etiam fermentum, nibh et bibendum malesuada, nibh lacus suscipit ipsum, quis porta enim nulla vitae neque. Nam in augue sit amet ante finibus volutpat.',
-  'Suspendisse eget urna nec elit faucibus pharetra. Cras cursus posuere arcu, sed accumsan velit condimentum ac. Nulla facilisi. Praesent quis mi nulla. Phasellus auctor ipsum quis sapien pulvinar imperdiet.',
-  'Maecenas nec odio ac lectus sodales accumsan. Proin id dolor et urna gravida malesuada nec eget mauris. Ut feugiat metus libero, eu luctus sem placerat sed. Donec eleifend lorem quam, vel rutrum dolor porta eget.',
-]
-
-export function loremIpsum(count: string) {
-  return Array.from({ length: boundedInteger(count, 1, 20) }, (_, index) => paragraphs[index % paragraphs.length]).join('\n\n')
 }

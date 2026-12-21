@@ -1,11 +1,11 @@
-import { desktop } from '../../platform';
+import { packaged } from '../../platform';
 
 export type InstallPrompt = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 };
 
-export const pwaSupported = !desktop && import.meta.env.PROD && import.meta.env.MODE !== 'desktop' && 'serviceWorker' in navigator && 'caches' in window;
+export const pwaSupported = !packaged && import.meta.env.PROD && import.meta.env.MODE !== 'desktop' && 'serviceWorker' in navigator && 'caches' in window;
 const scope = new URL(import.meta.env.BASE_URL, location.href);
 const cachePrefix = 'fonksiyonel:' + scope.href + ':';
 let registration: ServiceWorkerRegistration | undefined;
@@ -126,4 +126,26 @@ export async function cacheSize() {
 export async function clearCache() {
   const keys = (await caches.keys()).filter((key) => key.startsWith(cachePrefix));
   await Promise.all(keys.map((key) => caches.delete(key)));
+}
+
+export function prepareOffline(progress: (percent: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const worker = navigator.serviceWorker.controller;
+    if (!worker) return reject();
+    const { port1, port2 } = new MessageChannel();
+    function finish(success: boolean) {
+      clearTimeout(timer);
+      port1.close();
+      if (success) resolve();
+      else reject();
+    }
+    let timer = window.setTimeout(() => finish(false), 120000);
+    port1.onmessage = ({ data }) => {
+      if (data.done || data.failed) return finish(Boolean(data.done));
+      clearTimeout(timer);
+      timer = window.setTimeout(() => finish(false), 120000);
+      progress(Math.floor(100 * data.completed / data.total));
+    };
+    worker.postMessage('PREPARE_OFFLINE', [port2]);
+  });
 }
