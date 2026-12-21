@@ -300,13 +300,13 @@
   .kit-card-arrow { display: none; }
   .kit-card h3, .kit-card p { padding: 0; }
   .kit-settings-link { display: none; }
-  .kit-dock { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); position: fixed; inset: auto 0 0; z-index: 5; background: var(--kit-panel); border-top: 1px solid var(--kit-line); padding: 5px env(safe-area-inset-right) calc(5px + env(safe-area-inset-bottom)) env(safe-area-inset-left); }
+  .kit-dock { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); position: fixed; inset: auto 0 0; z-index: 5; background: var(--kit-panel); border-top: 1px solid var(--kit-line); padding: 5px env(safe-area-inset-right) calc(5px + env(safe-area-inset-bottom)) env(safe-area-inset-left); }
   .kit-dock :is(a,button) { display: grid; gap: 4px; place-items: center; padding: 6px 0; font-size: .72rem; border: none; border-radius: var(--radius); background: transparent; color: var(--kit-muted); }
   .kit-dock svg { width: 19px; height: 19px; }
-  .kit-dock [aria-pressed=true] { background: var(--kit-accent-soft); color: var(--kit-accent); }
+  .kit-dock :is([aria-pressed=true], [aria-expanded=true], [aria-current=page]) { background: var(--kit-accent-soft); color: var(--kit-accent); }
   .toolkit:has(.kit-dock) { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   html:has(.kit-dock) { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
-  .kit-main:has(input:focus) .kit-dock { display: none; }
+  .toolkit:has(input:focus, textarea:focus) .kit-dock { display: none; }
   .kit-palette { margin-top: max(10px, env(safe-area-inset-top)); max-height: 85dvh; }
   .kit-workspace :is(input, textarea, select, .util-result-text) { font-size: 16px; }
   .kit-workspace :is(.file-drop, .util-drop) { padding: 12px; }
@@ -330,3 +330,15 @@
   .kit-modes { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
   .kit-modes .kit-button { padding: 7px; font-size: .8rem; overflow-wrap: anywhere; }
 }
+html:has(.kit-sheet[open]) { overflow: hidden; }
+.kit-sheet { inset: auto 0 0; margin: auto auto 0; width: 100%; max-width: 100%; max-height: 76dvh; border: none; padding: 0; border-radius: 20px 20px 0 0; color: var(--kit-text); background: var(--kit-panel); overscroll-behavior: contain; }
+.kit-sheet::backdrop { background: #031a1666; }
+.kit-sheet > div { padding: 0 16px calc(16px + env(safe-area-inset-bottom)); }
+.kit-sheet header { display: flex; align-items: center; gap: 10px; padding: 12px 0; position: sticky; top: 0; background: var(--kit-panel); }
+.kit-sheet h2 { margin-right: auto; font-size: 1.25rem; }
+.kit-sheet-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; min-height: 52px; padding: 8px; border: none; border-top: 1px solid var(--kit-line); background: transparent; color: inherit; }
+.kit-sheet-row:is(:active,:hover) { background: var(--kit-accent-soft); }
+.kit-sheet-row svg { width: 20px; flex: none; color: var(--kit-accent); }
+.kit-sheet-row small, .kit-sheet-row svg:last-child { margin-left: auto; color: var(--kit-muted); }
+.kit-sheet-row small + svg:last-child { margin-left: 0; }
+@media (max-width: 370px) { .kit-dock :is(a,button) { font-size: .64rem; } }

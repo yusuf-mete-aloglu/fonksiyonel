@@ -292,6 +292,13 @@ export function Toolkit() {
           </>
         )}
       </main>
+      <MobileDock key={route} route={route} lang={lang} favorites={favorites} recents={recents} home={() => {
+        lastLink.current = null;
+        catalogScroll.current = 0;
+        setCatalog({ category: 'all', query: '' });
+        if (route !== 'home') window.location.hash = '#/';
+        else window.scrollTo(0, 0);
+      }} />
       {palette && <Palette favorites={favorites} recents={recents} lang={lang} close={() => setPalette(false)} />}
     </div>
   );
@@ -301,12 +308,9 @@ function Directory({ catalog, setCatalog, lang, favorites, toggleFavorite, recen
   const { category, query } = catalog;
   const setCategory = (category: Filter) => setCatalog({ category, query });
   const setQuery = (query: string) => setCatalog({ category, query });
-  function jump(category: Filter, filters = false) {
+  function jump(category: Filter) {
     setCatalog({ category, query: '' });
-    requestAnimationFrame(() => {
-      if (filters) document.querySelector<HTMLElement>('.kit-filters button')?.focus();
-      window.scrollTo(0, filters ? document.querySelector('.kit-filters')!.getBoundingClientRect().top + window.scrollY - 12 : 0);
-    });
+    window.scrollTo(0, 0);
   }
   const search = useRef<HTMLInputElement>(null);
   const l = (tr: string, en: string) => t(lang, [tr, en]);
@@ -361,12 +365,7 @@ function Directory({ catalog, setCatalog, lang, favorites, toggleFavorite, recen
         )}
       </section>
       {!packaged && <Downloads lang={lang} compact />}
-      <nav className="kit-dock" aria-label={l('Hızlı erişim', 'Quick access')}>
-        <button onClick={() => jump('all')} aria-pressed={category === 'all'}><Home />{l('Ana sayfa', 'Home')}</button>
-        <button onClick={() => jump('all', true)}><LayoutGrid />{l('Kategoriler', 'Categories')}</button>
-        <button onClick={() => jump('favorites')} aria-pressed={category === 'favorites'}><Star />{l('Favoriler', 'Favorites')}</button>
-        <a href="#/privacy"><Settings />{l('Ayarlar', 'Settings')}</a>
-      </nav>
+
     </>
   );
 }
@@ -441,4 +440,63 @@ class ToolBoundary extends Component<{ children: ReactNode; message: string; rel
     if (!this.state.failed) return this.props.children;
     return <div className="kit-empty" role="alert"><p>{this.props.message}</p><button type="button" className="kit-button" onClick={() => window.location.reload()}>{this.props.reload}</button></div>;
   }
+}
+
+function MobileDock({ lang, route, favorites, recents, home }: {
+  lang: Language; route: string; favorites: string[]; recents: string[]; home: () => void;
+}) {
+  const l = (tr: string, en: string) => t(lang, [tr, en]);
+  const [panel, setPanel] = useState<'categories' | 'favorites' | 'recent' | null>(null);
+  const [category, setCategory] = useState<Category>();
+  const sheet = useRef<HTMLDialogElement>(null);
+  const labels = {
+    categories: l('Kategoriler', 'Categories'),
+    favorites: l('Favoriler', 'Favorites'),
+    recent: l('Son kullanılanlar', 'Recently used'),
+  };
+  const items = panel === 'categories' ? tools.filter(item => item.category === category)
+    : (panel === 'favorites' ? favorites : recents).map(id => toolsById.get(id)!);
+  const title = category ? t(lang, categoryNames[category]) : panel ? labels[panel] : '';
+  function show(next: NonNullable<typeof panel>) {
+    setCategory(undefined);
+    setPanel(next);
+    sheet.current?.showModal();
+  }
+  useEffect(() => {
+    const wide = matchMedia('(min-width: 721px)');
+    const close = () => { if (wide.matches) sheet.current?.close(); };
+    wide.addEventListener('change', close);
+    return () => wide.removeEventListener('change', close);
+  }, []);
+  return <>
+    <nav className="kit-dock" aria-label={l('Hızlı erişim', 'Quick access')}>
+      <button onClick={home} aria-pressed={!panel && route === 'home'}><Home />{l('Ana sayfa', 'Home')}</button>
+      <button onClick={() => show('categories')} aria-haspopup="dialog" aria-expanded={panel === 'categories'}><LayoutGrid />{labels.categories}</button>
+      <button onClick={() => show('favorites')} aria-haspopup="dialog" aria-expanded={panel === 'favorites'}><Star />{labels.favorites}</button>
+      <button onClick={() => show('recent')} aria-haspopup="dialog" aria-expanded={panel === 'recent'}><History />{l('Sonlar', 'Recent')}</button>
+      <a href="#/privacy" aria-current={route === 'privacy' ? 'page' : undefined}><Settings />{l('Ayarlar', 'Settings')}</a>
+    </nav>
+    <dialog className="kit-sheet" ref={sheet} aria-label={title} onClose={() => setPanel(null)}
+      onClick={event => { if (event.target === event.currentTarget) sheet.current?.close(); }}>
+      <div>
+        <header>
+          {category && <button className="kit-icon-button" aria-label={labels.categories} onClick={() => setCategory(undefined)}><ArrowLeft /></button>}
+          <h2>{title}</h2>
+          <button className="kit-icon-button" aria-label={l('Kapat', 'Close')} onClick={() => sheet.current?.close()}><X /></button>
+        </header>
+        {panel === 'categories' && !category ? categories.map(key => {
+          const Icon = icons[key];
+          return <button className="kit-sheet-row" key={key} onClick={() => setCategory(key)}>
+            <Icon /><span>{t(lang, categoryNames[key])}</span><small>{tools.filter(item => item.category === key).length}</small><ChevronRight />
+          </button>;
+        }) : items.length ? items.map(item => {
+          const Icon = toolIcons[item.id] ?? icons[item.category];
+          return <a className="kit-sheet-row" key={item.id} href={toolHref(item.id)} onClick={() => sheet.current?.close()}>
+            <Icon />{t(lang, item.name)}<ChevronRight />
+          </a>;
+        }) : <p>{panel === 'favorites' ? l('Araçları yıldızla işaretleyerek buraya ekle.', 'Star a tool to add it here.')
+          : l('Açtığın son altı araç burada görünür.', 'Your last six tools will appear here.')}</p>}
+      </div>
+    </dialog>
+  </>;
 }

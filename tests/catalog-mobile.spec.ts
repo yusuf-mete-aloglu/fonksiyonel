@@ -25,7 +25,8 @@ test('conversion direction, filters and back navigation on a phone', async ({ pa
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(y, -1);
   await expect(last).toBeFocused();
   await page.locator('.kit-dock').getByText('Favorites').click();
-  await expect(page.locator('.kit-empty')).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText('Star a tool');
+  await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 360);
   await expect(page.getByRole('contentinfo')).toHaveCount(0);
   await page.locator('.kit-dock').getByText('Settings').click();
@@ -65,4 +66,27 @@ test('example input and clear reset both JSON editors', async ({ page }) => {
   await page.getByRole('button', { name: 'Clear', exact: true }).click();
   await expect(page.locator('textarea')).toHaveCount(1);
   await expect(page.locator('textarea')).toHaveValue('');
+});
+
+test('mobile sheets browse tools without clearing an active editor', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./#/tool/json-format');
+  await page.getByText('Use example').click();
+  const dock = page.locator('.kit-dock');
+  const sheet = page.getByRole('dialog');
+  await dock.getByText('Categories').click();
+  await sheet.getByText('PDF', { exact: true }).click();
+  await expect(sheet.getByText('PDF editor')).toBeVisible();
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByLabel('Input')).toHaveValue('{"key":"value"}');
+  await dock.getByText('Recent').click();
+  await expect(sheet.getByText('JSON formatter and validator')).toBeVisible();
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await dock.getByText('Categories').click();
+  await sheet.getByText('PDF', { exact: true }).click();
+  await sheet.getByText('PDF editor').click();
+  await expect(page).toHaveURL(/pdf-preview$/);
+  await dock.getByText('Home').click();
+  await expect(page.getByRole('searchbox')).toBeVisible();
+  await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 320);
 });
