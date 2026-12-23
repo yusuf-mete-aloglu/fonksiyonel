@@ -9,7 +9,7 @@ test('conversion direction, filters and back navigation on a phone', async ({ pa
   for (const [query, id] of [['PDF → JPG', 'pdf-images'], ['JPEG to PDF', 'pdf-from-images']]) {
     await search.fill(query);
     await expect(links).toHaveCount(1);
-    await expect(links).toHaveAttribute('href', '#/tool/' + id);
+    await expect(links).toHaveAttribute('href', new URL(`tools/${id}/`, page.url()).pathname);
   }
   await search.fill('pdf');
   await page.locator('.kit-filters').getByText('PDF', { exact: true }).click();
