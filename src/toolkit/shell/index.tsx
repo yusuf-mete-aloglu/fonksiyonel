@@ -24,7 +24,7 @@ const themeIcons = { system: Monitor, light: Sun, dark: Moon };
 const themeNames = { system: ['Sistem', 'System'], light: ['Açık', 'Light'], dark: ['Koyu', 'Dark'] } as const;
 type Theme = keyof typeof themeIcons;
 const mainTitle = 'Functional';
-const mainDescription = ['Görsel, PDF, metin, kod ve medya dosyaları için cihazda çalışan araçlar.', 'On-device tools for images, PDFs, text, code, and media.'] as const;
+const mainDescription = ['Functional, görsel, PDF, ses, video, metin ve kod için tarayıcıda çalışan bir dosya dönüştürücü ve araç koleksiyonudur. Dosyalarını cihazında dönüştür ve düzenle.', 'Functional is an online file converter with on-device tools for images, PDFs, audio, video, text, and code. Convert and edit files in your browser.'] as const;
 function BrandGlyph({ size }: { size: number }) {
   return (
     <svg width={size} height={size} viewBox="4 4 24 24" aria-hidden="true" fill="currentColor">
@@ -166,11 +166,11 @@ export function Toolkit() {
     document.documentElement.lang = lang;
     store('language', lang, 'en');
     const title = tool ? t(lang, tool.name) : {
-      home: t(lang, ['Cihazda çalışan araçlar', 'Tools that run on your device']),
+      home: t(lang, ['Functional · Çevrimiçi Dosya Dönüştürücü ve Araçlar', 'Functional · Online File Converter & Tools']),
       privacy: t(lang, ['Gizlilik ve depolama', 'Privacy and storage']),
       downloads: t(lang, ['Masaüstü uygulaması', 'Desktop app']),
     }[route] ?? t(lang, ['Araç bulunamadı', 'Tool not found']);
-    document.title = `${title} · ${mainTitle}`;
+    document.title = route === 'home' ? title : `${title} · ${mainTitle}`;
     const description = t(lang, tool?.description ?? mainDescription);
     document.querySelector('meta[name="description"]')?.setAttribute('content', description);
     document.querySelector('meta[property="og:title"]')?.setAttribute('content', document.title);
@@ -325,7 +325,13 @@ function Directory({ catalog, setCatalog, lang, favorites, toggleFavorite, recen
     <>
       <section className="kit-intro" aria-labelledby="kit-intro-title">
         <div className="kit-intro-content">
-          <h1 id="kit-intro-title">{l('Bugün ne yapmak istiyorsun?', 'What would you like to do?')}</h1>
+          <div>
+            <h1 id="kit-intro-title">{l('Bugün ne yapmak istiyorsun?', 'What would you like to do?')}</h1>
+            <p>{l(
+              'Fonksiyonel dosya dönüştürme araçlarıyla görsel, ses ve video biçimlerini değiştir, görsellerden PDF oluştur.',
+              'Use the Functional file converter to change image, audio and video formats or turn images into PDFs.',
+            )}</p>
+          </div>
           <p><ShieldCheck size={17} aria-hidden="true" /><span>
             {l('Dosyaların cihazında kalır.', 'Your files stay on your device.')} {' '}
             {pwaSupported ? <a className="kit-source-link" href="#/privacy">{l('Çevrim dışı kullanım', 'Offline setup')}</a>

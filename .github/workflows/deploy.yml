@@ -37,7 +37,7 @@ jobs:
       - run: npm run build
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
-          PAGES_SITE_URL: ${{ steps.pages.outputs.base_url }}
+          PAGES_SITE_URL: https://ymetealoglu.xyz/
       - name: Sürüm bağlantılarını oluştur
         env:
           GH_TOKEN: ${{ github.token }}

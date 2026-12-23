@@ -3,15 +3,22 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
 import { copyWebLicenses } from './web-licenses.ts';
-import { editorFor, operations, tools } from '../src/toolkit/shell/registry.ts';
+import { editorFor, modes, operations, tools } from '../src/toolkit/shell/registry.ts';
 
 function escape(text: string) {
   return text.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!);
 }
 
+function renderCatalog(source: string, content: string) {
+  return source.replace('<div id="root"></div>', () => `<div id="root"><main class="static-catalog">${content}</main></div>`);
+}
+
 export function webOutput(base: string, siteUrl: string | undefined): Plugin {
   const site = siteUrl ? new URL(siteUrl.endsWith('/') ? siteUrl : `${siteUrl}/`) : undefined;
   if (site && !['https:', 'http:'].includes(site.protocol)) throw new Error('PAGES_SITE_URL must be an HTTP(S) URL.');
+  const toolPath = (id: string) => `tools/${id}/`;
+  const toolAddress = (id: string) => new URL(toolPath(id), site).href;
+  const toolsById = new Map(tools.map((tool) => [tool.id, tool]));
   return {
     name: 'functional-web-output',
     apply: 'build',
@@ -33,21 +40,42 @@ export function webOutput(base: string, siteUrl: string | undefined): Plugin {
       const outDir = output.dir ?? 'dist';
       await copyWebLicenses(outDir);
       const source = await readFile(join(outDir, 'index.html'), 'utf8');
-      const list = tools.map((tool) => `<li><a href="${base}tools/${tool.id}/">${escape(tool.name[1])}</a></li>`).join('');
-      const home = source.replace('<div id="root"></div>', `<div id="root"></div><noscript><main class="static-catalog"><h1>Functional</h1><p>On-device tools for images, PDFs, text, code, and media.</p><ul>${list}</ul></main></noscript>`);
+      const list = tools.map(({ id, name }) =>
+        `<li><a href="${base}${toolPath(id)}">${escape(name[1])} <span lang="tr">· ${escape(name[0])}</span></a></li>`,
+      ).join('');
+      const home = renderCatalog(source, `
+        <h1>Functional Online File Converter</h1>
+        <p>Convert images between PNG, JPEG, and WebP, change audio and video formats, and create PDFs from images. Functional processes files on your device in your browser.</p>
+        <section lang="tr">
+          <h2>Fonksiyonel dosya dönüştürme araçları</h2>
+          <p>Functional ile PNG, JPEG ve WebP arasında görsel dönüştür, ses ve video dosyalarının biçimini değiştir ve görsellerden PDF oluştur. Dosyalar tarayıcıda, kendi cihazında işlenir.</p>
+        </section>
+        <h2>All tools <span lang="tr">· Tüm araçlar</span></h2>
+        <ul>${list}</ul>
+      `);
       await writeFile(join(outDir, 'index.html'), home);
       await Promise.all(operations.map(async (operation) => {
-        const tool = tools.find(item => item.id === (editorFor.get(operation.id) ?? operation.id))!;
+        const tool = toolsById.get(editorFor.get(operation.id) ?? operation.id)!;
         const folder = join(outDir, 'tools', operation.id);
-        const address = site ? new URL(`tools/${tool.id}/`, site).href : undefined;
+        const address = site ? toolAddress(tool.id) : undefined;
+        const choices = modes.get(tool.id);
+        const descriptions = choices?.map((item) => item.description) ?? [tool.description];
         const title = escape(`${tool.name[1]} · Functional`);
-        const description = escape(tool.description[1]);
-        let html = source.replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
-          .replace(/(name="description" content=")[^"]+/, `$1${description}`)
-          .replace(/(property="og:title" content=")[^"]+/, `$1${title}`)
-          .replace(/(property="og:description" content=")[^"]+/, `$1${description}`)
-          .replace('<div id="root"></div>', `<div id="root"></div><noscript><main class="static-catalog"><p><a href="${base}">All tools</a></p><h1>${escape(tool.name[1])}</h1><p>${description}</p></main></noscript>`);
+        const description = escape(`${choices ? `${tool.description[1]}. ` : ''}${descriptions[0][1]} Use this tool in your browser with Functional.`);
+        let html = source.replace(/<title>.*?<\/title>/, () => `<title>${title}</title>`)
+          .replace(/(name="description" content=")[^"]+/, (_, prefix) => prefix + description)
+          .replace(/(property="og:title" content=")[^"]+/, (_, prefix) => prefix + title)
+          .replace(/(property="og:description" content=")[^"]+/, (_, prefix) => prefix + description);
         if (site && address) html = html.replaceAll(`"${site.href}"`, `"${address}"`);
+        html = renderCatalog(html, `
+          <p><a href="${base}">All tools <span lang="tr">· Tüm araçlar</span></a></p>
+          <h1>${escape(tool.name[1])}</h1>
+          <p>${descriptions.map(([, en]) => escape(en)).join(' ')}</p>
+          <section lang="tr">
+            <h2>${escape(tool.name[0])}</h2>
+            <p>${descriptions.map(([tr]) => escape(tr)).join(' ')}</p>
+          </section>
+        `);
         await mkdir(folder, { recursive: true });
         await writeFile(join(folder, 'index.html'), html);
       }));
@@ -90,7 +118,7 @@ export function webOutput(base: string, siteUrl: string | undefined): Plugin {
 
       await writeFile(join(outDir, 'robots.txt'), `User-agent: *\nAllow: /\n${site ? `Sitemap: ${new URL('sitemap.xml', site).href}\n` : ''}`);
       if (site) {
-        const urls = [site.href, ...tools.map((tool) => new URL(`tools/${tool.id}/`, site).href)];
+        const urls = [site.href, ...tools.map((tool) => toolAddress(tool.id))];
         await writeFile(join(outDir, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((url) => `<url><loc>${escape(url)}</loc></url>`).join('')}</urlset>\n`);
       }
     },
