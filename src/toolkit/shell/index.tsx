@@ -237,7 +237,9 @@ export function Toolkit() {
       <main className={`kit-width kit-main ${tool?.group === 'legacy' || route === 'downloads' ? 'kit-main-legacy' : ''}`} id="kit-main" tabIndex={-1} ref={main} onClickCapture={event => {
         if (route !== 'home' || !(event.target instanceof Element)) return;
         const link = event.target.closest('a');
-        lastLink.current = link?.closest('.kit-card') ? (link.closest('.kit-featured') ? '.kit-featured' : 'section[aria-labelledby="kit-catalog-title"]') + ' a[href="' + link.hash + '"]' : null;
+        const href = link?.getAttribute('href');
+        const catalogSection = link?.closest('.kit-featured') ? '.kit-featured' : 'section[aria-labelledby="kit-catalog-title"]';
+        lastLink.current = href && link?.closest('.kit-card') ? `${catalogSection} a[href="${CSS.escape(href)}"]` : null;
       }}>
         {route === 'home' ? <Directory catalog={catalog} setCatalog={setCatalog} lang={lang} favorites={favorites} toggleFavorite={toggleFavorite} recents={recents} /> : (
           <>
@@ -386,10 +388,16 @@ function FavoriteButton({ lang, tool, selected, toggleFavorite }: FavoriteProps)
 function ToolCard(props: FavoriteProps) {
   const { lang, tool } = props;
   const Icon = toolIcons[tool.id] ?? icons[tool.category];
+  const route = toolHref(tool.id);
+  const href = packaged ? route : `${import.meta.env.BASE_URL}tools/${tool.id}/`;
   return (
     <article className="kit-card" data-category={tool.category}>
       <div className="kit-card-top"><span className="kit-card-icon"><Icon size={21} strokeWidth={1.8} aria-hidden="true" /></span><FavoriteButton {...props} /></div>
-      <h3><a href={toolHref(tool.id)}>{t(lang, tool.name)}</a></h3>
+      <h3><a href={href} onClick={(event) => {
+        if (packaged || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        window.location.hash = route;
+      }}>{t(lang, tool.name)}</a></h3>
       <p>{t(lang, tool.description)}</p>
       <ArrowUpRight className="kit-card-arrow" size={17} aria-hidden="true" />
     </article>

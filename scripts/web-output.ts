@@ -10,7 +10,7 @@ function escape(text: string) {
 }
 
 function renderCatalog(source: string, content: string) {
-  return source.replace('<div id="root"></div>', () => `<div id="root"><main class="static-catalog">${content}</main></div>`);
+  return source.replace('<div id="root"></div>', () => `<div id="root"></div><noscript><main class="static-catalog">${content}</main></noscript>`);
 }
 
 export function webOutput(base: string, siteUrl: string | undefined): Plugin {
